@@ -33,6 +33,10 @@ TILES = [("clim/KP_ET_clim_annual.pmtiles", 8, 218, 99),       # mid-zoom, centr
          ("fr/clim/FR_ET_clim_annual.pmtiles", 8, 129, 90),    # mid-zoom, central France
          ("fr/monthly/FR_ET_202107.pmtiles", 10, 519, 361),    # the finest level of a reduced copy, the Massif Central
          ("fr/monthly/FR_ET_202107.pmtiles", 5, 16, 11),       # overview: most of France in one tile
+         # a fourth region, Japan: a grid without an EPSG code, built in chunks (left out when the set has none)
+         ("jp/clim/JP_ET_clim_annual.pmtiles", 8, 226, 100),   # mid-zoom, the Japanese Alps round Nagano
+         ("jp/monthly/JP_ET_202107.pmtiles", 10, 909, 403),    # the finest level of a reduced copy, the Kanto plain
+         ("jp/monthly/JP_ET_202107.pmtiles", 5, 28, 12),       # overview: most of Honshu in one tile
          # a region with one year of maps, made on request (left out when the set has none)
          ("carmel/clim/CARMEL_ET_clim_annual.pmtiles", 8, 41, 99),   # mid-zoom, the middle of the Carmel River box
          ("carmel/monthly/CARMEL_ET_202507.pmtiles", 10, 165, 400),  # zoom 10, the Carmel Valley

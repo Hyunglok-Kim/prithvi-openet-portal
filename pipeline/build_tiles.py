@@ -21,6 +21,13 @@ Statistics (mean, percentiles, valid-pixel count, histogram) are taken from the 
 not from the warped tiles: Web Mercator has more pixels per square kilometre toward the north,
 so a plain mean over tile pixels would lean toward northern values.
 
+--chunk builds the base grid one tile of zoom zmax-4 (4,096 px square at zoom 12) at a time and
+skips the ones with no data, then makes the coarser levels from the sums and counts it carried
+down to that zoom. Same levels, same rule; memory is that of one such tile instead of the whole
+grid. For a large grid that is mostly sea: Japan's zoom-12 grid is 81,920 px square (6.7 Gpx),
+about 6 % of it land; the whole grid at once wants some 50 GB, one chunk a few hundred MB.
+Without it the whole grid is warped at once, as the Korean Peninsula and France were built.
+
 Needs: python3, numpy, GDAL python bindings (osgeo), Pillow, pmtiles (pip).
 """
 import argparse
@@ -70,14 +77,99 @@ def block_sum(a, dtype):
     return a.reshape(h // 2, 2, w // 2, 2).sum(axis=(1, 3), dtype=dtype)
 
 
-def native_histogram(band, nodata, rows=2048):
-    """Histogram of the raw values of a band on its own grid (strip by strip, so memory stays small)."""
+def native_histogram(band, nodata, rows=2048, cell=0):
+    """Histogram of the raw values of a band on its own grid (strip by strip, so memory stays small).
+    With cell > 0 also a grid of cell x cell blocks of the band, True where a block holds any value."""
     hist = np.zeros(65536, np.int64)
+    has = np.zeros(((band.YSize + cell - 1) // cell, (band.XSize + cell - 1) // cell), bool) if cell else None
     for r0 in range(0, band.YSize, rows):
         a = band.ReadAsArray(0, r0, band.XSize, min(rows, band.YSize - r0))
         hist += np.bincount(a.ravel(), minlength=65536)
+        if cell:
+            v = a != nodata
+            h, w = v.shape
+            v = np.pad(v, ((0, -h % cell), (0, -w % cell)))
+            has[r0 // cell:(r0 + h + cell - 1) // cell] |= v.reshape(v.shape[0] // cell, cell, v.shape[1] // cell, cell).any(axis=(1, 3))
     hist[nodata] = 0
-    return hist
+    return hist, has
+
+
+def tiles_with_data(src, has, cell, z, rng):
+    """The tiles of zoom z (inside rng = tx0, ty0, tx1, ty1) that a block of `has` with data touches. Each block
+    with data and its eight neighbours are taken to Web Mercator by their centres; a block is far smaller than a
+    tile (cell x 30 m against some 120 km), so with the neighbours every pixel near a tile edge is accounted for."""
+    from osgeo import osr
+    pad = np.pad(has, 1)
+    grown = np.zeros_like(has)
+    for dy in range(3):
+        for dx in range(3):
+            grown |= pad[dy:dy + has.shape[0], dx:dx + has.shape[1]]
+    rows, cols = np.nonzero(grown)
+    gt = src.GetGeoTransform()
+    xs = gt[0] + (cols + 0.5) * cell * gt[1] + (rows + 0.5) * cell * gt[2]
+    ys = gt[3] + (cols + 0.5) * cell * gt[4] + (rows + 0.5) * cell * gt[5]
+    s_srs = osr.SpatialReference(wkt=src.GetProjection())
+    m_srs = osr.SpatialReference()
+    m_srs.ImportFromEPSG(3857)
+    for r in (s_srs, m_srs):
+        r.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    ct = osr.CoordinateTransformation(s_srs, m_srs)
+    out = set()
+    span = 2 * ORIGIN / 2 ** z
+    for i in range(0, len(xs), 200000):
+        pts = np.array(ct.TransformPoints(np.column_stack([xs[i:i + 200000], ys[i:i + 200000]]).tolist()))
+        tx = np.floor((pts[:, 0] + ORIGIN) / span).astype(np.int64)
+        ty = np.floor((ORIGIN - pts[:, 1]) / span).astype(np.int64)
+        out.update(zip(tx.tolist(), ty.tolist()))
+    tx0, ty0, tx1, ty1 = rng
+    return sorted((x, y) for x, y in out if tx0 <= x <= tx1 and ty0 <= y <= ty1)
+
+
+def quantize(arr, nodata, k):
+    """Base level: raw values -> DN (uint8), and the number of pixels with a value."""
+    q = np.empty(arr.shape, np.uint8)
+    n = 0
+    for r0 in range(0, arr.shape[0], STRIP):
+        blk = arr[r0:r0 + STRIP]
+        ok = blk != nodata
+        n += int(ok.sum())
+        qq = np.minimum(np.rint(blk.astype(np.float32) * k), NODATA_DN - 1).astype(np.uint8)
+        qq[~ok] = NODATA_DN
+        q[r0:r0 + STRIP] = qq
+    return q, n
+
+
+def sums(arr, nodata):
+    """Sum and count of the valid base pixels in each pixel of the next coarser level (arr is overwritten)."""
+    valid = arr != nodata
+    arr[~valid] = 0
+    return block_sum(arr, np.uint64), block_sum(valid, np.uint32)
+
+
+def emit_level(sink, s, c, z, x0, y0, zmax, min_cover, k, quiet=False):
+    """One coarser level from the sum and count of the valid base pixels under each of its pixels."""
+    full = 4 ** (zmax - z)
+    keep = c >= max(1, int(math.ceil(min_cover * full)))
+    mean = np.zeros(s.shape, np.float32)
+    np.divide(s, c, out=mean, where=c > 0, casting="unsafe")
+    q = np.full(s.shape, NODATA_DN, np.uint8)
+    q[keep] = np.minimum(np.rint(mean[keep] * k), NODATA_DN - 1)
+    del mean, keep
+    sink.emit(z, x0, y0, q, quiet)
+
+
+def down(s, c, x0, y0):
+    """The sums and counts one zoom coarser; pads to whole pairs of tiles first."""
+    nty, ntx = s.shape[0] // TILE, s.shape[1] // TILE
+    pl = TILE if x0 % 2 else 0
+    pr = TILE if (x0 + ntx) % 2 else 0
+    pt = TILE if y0 % 2 else 0
+    pb = TILE if (y0 + nty) % 2 else 0
+    if pl or pr or pt or pb:
+        s = np.pad(s, ((pt, pb), (pl, pr)))
+        c = np.pad(c, ((pt, pb), (pl, pr)))
+    x0, y0 = (x0 - (1 if pl else 0)) // 2, (y0 - (1 if pt else 0)) // 2
+    return block_sum(s, np.uint64), block_sum(c, np.uint32), x0, y0
 
 
 class TileSink:
@@ -85,7 +177,7 @@ class TileSink:
         self.tiles = []          # (tileid, png bytes)
         self.per_zoom = {}
 
-    def emit(self, z, x0, y0, q):
+    def emit(self, z, x0, y0, q, quiet=False):
         """Cut a level array (uint8 DN) into tiles; skip tiles with no data at all."""
         nty, ntx = q.shape[0] // TILE, q.shape[1] // TILE
         n = nbytes = 0
@@ -103,8 +195,11 @@ class TileSink:
                 self.tiles.append((zxy_to_tileid(z, x0 + i, y0 + j), data))
                 n += 1
                 nbytes += len(data)
-        self.per_zoom[z] = {"tiles": n, "bytes": nbytes}
-        log(f"  z{z:<2d} {n:6d} tiles  {nbytes / 1e6:8.2f} MB")
+        pz = self.per_zoom.setdefault(z, {"tiles": 0, "bytes": 0})
+        pz["tiles"] += n
+        pz["bytes"] += nbytes
+        if not quiet:
+            log(f"  z{z:<2d} {n:6d} tiles  {nbytes / 1e6:8.2f} MB")
 
 
 def main():
@@ -122,6 +217,8 @@ def main():
     ap.add_argument("--min-cover", type=float, default=0.25)
     ap.add_argument("--resample", default="bilinear")
     ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--chunk", action="store_true",
+                    help="build the base grid one zoom-(zmax-4) tile at a time and skip tiles without data (low memory)")
     ap.add_argument("--meta", action="append", default=[], help="extra key=value for the stats json")
     a = ap.parse_args()
 
@@ -137,7 +234,8 @@ def main():
     tags = src.GetMetadata() or {}
     log(f"{a.id}: {a.src}  {src.RasterXSize} x {src.RasterYSize}  nodata={nodata}")
 
-    hist_raw = native_histogram(src.GetRasterBand(a.band), nodata)
+    CELL = 32                                # chunked mode: blocks of 32 x 32 source pixels say where there is data
+    hist_raw, has = native_histogram(src.GetRasterBand(a.band), nodata, cell=CELL if a.chunk else 0)
     n_valid = int(hist_raw.sum())
     if n_valid == 0:
         sys.exit("no valid pixels")
@@ -158,29 +256,87 @@ def main():
     W, H = (tx1 - tx0 + 1) * TILE, (ty1 - ty0 + 1) * TILE
     log(f"  z{a.zmax} grid: tiles x {tx0}..{tx1}  y {ty0}..{ty1}  ->  {W} x {H} px ({W * H / 1e6:.0f} M)")
 
-    # ---- 2. warp one band to that grid ------------------------------------------------------
+    k = a.src_scale / a.dn_step
     one = f"/vsimem/one_{os.getpid()}.vrt"
     gdal.Translate(one, src, format="VRT", bandList=[a.band])
-    ds = gdal.Warp("", one, format="MEM", dstSRS="EPSG:3857", outputBounds=bounds, width=W, height=H,
-                   resampleAlg=a.resample, srcNodata=nodata, dstNodata=nodata,
-                   outputType=gdal.GDT_UInt16, multithread=True,
-                   warpOptions=[f"NUM_THREADS={a.threads}", "INIT_DEST=NO_DATA"], warpMemoryLimit=4000)
-    arr = ds.GetRasterBand(1).ReadAsArray()
-    ds = None
-    gdal.Unlink(one)
-    log(f"  warped in {time.time() - t0:.0f}s")
 
-    # ---- 3. base level: quantize; statistics from the native-grid histogram -----------------
-    k = a.src_scale / a.dn_step
-    q = np.empty(arr.shape, np.uint8)
-    tile_valid = 0
-    for r0 in range(0, H, STRIP):
-        blk = arr[r0:r0 + STRIP]
-        ok = blk != nodata
-        tile_valid += int(ok.sum())
-        qq = np.minimum(np.rint(blk.astype(np.float32) * k), NODATA_DN - 1).astype(np.uint8)
-        qq[~ok] = NODATA_DN
-        q[r0:r0 + STRIP] = qq
+    def warp(out_bounds, w, h):
+        ds = gdal.Warp("", one, format="MEM", dstSRS="EPSG:3857", outputBounds=out_bounds, width=w, height=h,
+                       resampleAlg=a.resample, srcNodata=nodata, dstNodata=nodata,
+                       outputType=gdal.GDT_UInt16, multithread=True,
+                       warpOptions=[f"NUM_THREADS={a.threads}", "INIT_DEST=NO_DATA"], warpMemoryLimit=4000)
+        arr = ds.GetRasterBand(1).ReadAsArray()
+        ds = None
+        return arr
+
+    sink = TileSink()
+    if not a.chunk:
+        # ---- 2. warp one band to that grid --------------------------------------------------
+        arr = warp(bounds, W, H)
+        gdal.Unlink(one)
+        log(f"  warped in {time.time() - t0:.0f}s")
+
+        # ---- 3. base level: quantize; statistics from the native-grid histogram -------------
+        q, tile_valid = quantize(arr, nodata, k)
+        sink.emit(a.zmax, tx0, ty0, q)
+        del q
+
+        # ---- 4. coarser levels: carry sum and count of valid base pixels --------------------
+        s, c = sums(arr, nodata)
+        del arr
+        z, x0, y0 = a.zmax - 1, tx0 // 2, ty0 // 2
+        while True:
+            emit_level(sink, s, c, z, x0, y0, a.zmax, a.min_cover, k)
+            if z == a.zmin:
+                break
+            s, c, x0, y0 = down(s, c, x0, y0)
+            z -= 1
+    else:
+        # ---- 2-4, one tile of zoom zal at a time: base level and the levels down to zal ------
+        todo = tiles_with_data(src, has, CELL, zal, (ax0, ay0, ax1, ay1))
+        log(f"  {len(todo)} of {(ax1 - ax0 + 1) * (ay1 - ay0 + 1)} tiles of z{zal} hold data")
+        S = np.zeros(((ay1 - ay0 + 1) * TILE, (ax1 - ax0 + 1) * TILE), np.uint64)
+        C = np.zeros(S.shape, np.uint32)
+        sz = f * TILE
+        aspan = 2 * ORIGIN / 2 ** zal
+        tile_valid = 0
+        for i, (ax, ay) in enumerate(todo):
+            cb = (ax * aspan - ORIGIN, ORIGIN - (ay + 1) * aspan, (ax + 1) * aspan - ORIGIN, ORIGIN - ay * aspan)
+            arr = warp(cb, sz, sz)
+            q, n = quantize(arr, nodata, k)
+            tile_valid += n
+            if n:
+                sink.emit(a.zmax, ax * f, ay * f, q, quiet=True)
+            del q
+            if n:
+                s, c = sums(arr, nodata)
+                z, x0, y0 = a.zmax - 1, ax * f // 2, ay * f // 2
+                while True:
+                    emit_level(sink, s, c, z, x0, y0, a.zmax, a.min_cover, k, quiet=True)
+                    if z == zal:
+                        break
+                    s, c, x0, y0 = down(s, c, x0, y0)
+                    z -= 1
+                S[(ay - ay0) * TILE:(ay - ay0 + 1) * TILE, (ax - ax0) * TILE:(ax - ax0 + 1) * TILE] = s
+                C[(ay - ay0) * TILE:(ay - ay0 + 1) * TILE, (ax - ax0) * TILE:(ax - ax0 + 1) * TILE] = c
+                del s, c
+            del arr
+            if (i + 1) % 25 == 0:
+                log(f"  {i + 1}/{len(todo)} chunks ({time.time() - t0:.0f}s)")
+        gdal.Unlink(one)
+        for z in range(a.zmax, zal - 1, -1):
+            pz = sink.per_zoom.get(z, {"tiles": 0, "bytes": 0})
+            log(f"  z{z:<2d} {pz['tiles']:6d} tiles  {pz['bytes'] / 1e6:8.2f} MB")
+        # ---- the levels below zal, from the sums and counts carried down to it -------------
+        s, c, x0, y0, z = S, C, ax0, ay0, zal
+        del S, C
+        while z > a.zmin:
+            s, c, x0, y0 = down(s, c, x0, y0)
+            z -= 1
+            emit_level(sink, s, c, z, x0, y0, a.zmax, a.min_cover, k)
+        log(f"  chunks done in {time.time() - t0:.0f}s")
+
+    # ---- statistics from the native-grid histogram ----------------------------------------
     vals = np.arange(65536, dtype=np.float64) * a.src_scale
     cdf = np.cumsum(hist_raw) / n_valid
 
@@ -200,41 +356,6 @@ def main():
     }
     log(f"  valid {n_valid / 1e6:.1f} M px  mean {stats['mean']:.1f}  p2 {stats['p02']:.0f}  "
         f"p50 {stats['p50']:.0f}  p98 {stats['p98']:.0f}  max {stats['max']:.0f} {a.units}  clipped {clipped}")
-
-    sink = TileSink()
-    sink.emit(a.zmax, tx0, ty0, q)
-    del q
-
-    # ---- 4. coarser levels: carry sum and count of valid base pixels ------------------------
-    valid = arr != nodata
-    arr[~valid] = 0
-    s = block_sum(arr, np.uint64)
-    c = block_sum(valid, np.uint32)
-    del arr, valid
-    z, x0, y0 = a.zmax - 1, tx0 // 2, ty0 // 2
-    while True:
-        full = 4 ** (a.zmax - z)
-        keep = c >= max(1, int(math.ceil(a.min_cover * full)))
-        mean = np.zeros(s.shape, np.float32)
-        np.divide(s, c, out=mean, where=c > 0, casting="unsafe")
-        q = np.full(s.shape, NODATA_DN, np.uint8)
-        q[keep] = np.minimum(np.rint(mean[keep] * k), NODATA_DN - 1)
-        del mean, keep
-        sink.emit(z, x0, y0, q)
-        del q
-        if z == a.zmin:
-            break
-        nty, ntx = s.shape[0] // TILE, s.shape[1] // TILE
-        pl = TILE if x0 % 2 else 0
-        pr = TILE if (x0 + ntx) % 2 else 0
-        pt = TILE if y0 % 2 else 0
-        pb = TILE if (y0 + nty) % 2 else 0
-        if pl or pr or pt or pb:
-            s = np.pad(s, ((pt, pb), (pl, pr)))
-            c = np.pad(c, ((pt, pb), (pl, pr)))
-        x0, y0 = (x0 - (1 if pl else 0)) // 2, (y0 - (1 if pt else 0)) // 2
-        s, c = block_sum(s, np.uint64), block_sum(c, np.uint32)
-        z -= 1
 
     # ---- 5. write PMTiles -------------------------------------------------------------------
     sink.tiles.sort(key=lambda t: t[0])

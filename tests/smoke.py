@@ -230,18 +230,22 @@ with sync_playwright() as pw:
             if z > rmax and not (win and z <= fine_zoom and any(f["region"] == rid for f in fine)):
                 continue                                        # a reduced copy holds this level only inside its sample areas, where that region has any
             lid = "clim_annual" if "annual" in name else "et_" + name.split("_")[-1].split(".")[0]
+            # the region's own tile (regionDN), not the map's: where regions are neighbours (the Korean Peninsula and Japan)
+            # a tile on the map is put together from both, and only each region's part is the pipeline's tile
             if win:                                             # a window inside a sample area: the full set's numbers
                 r0, c0, h, w = map(int, win[0].split(","))
-                got = page.evaluate("""async ([id, z, x, y, r0, c0, h, w]) => { const dn = await window.__portal.getDN(id, z, x, y);
+                got = page.evaluate("""async ([rid, id, z, x, y, r0, c0, h, w]) => { const p = window.__portal, R = p.regions.find((q) => q.id === rid);
+                    const dn = await p.regionDN(R, id, z, x, y);
                     if (!dn) return null; let s = 0, n = 0;
                     for (let r = r0; r < r0 + h; r++) for (let c = c0; c < c0 + w; c++) { const v = dn[r * 256 + c]; s += v; if (v === 255) n++; }
-                    return {sum: s, n255: n}; }""", [lid, z, x, y, r0, c0, h, w])
+                    return {sum: s, n255: n}; }""", [rid, lid, z, x, y, r0, c0, h, w])
                 check(got is not None and got["sum"] == exp["sum"] and got["n255"] == exp["n255"],
                       f"tile {lid} {zxy}, a {h} x {w} px window at native zoom, holds the full set's numbers (sum {got and got['sum']} vs {exp['sum']})")
                 continue
-            got = page.evaluate("""async ([id, z, x, y]) => { const dn = await window.__portal.getDN(id, z, x, y);
+            got = page.evaluate("""async ([rid, id, z, x, y]) => { const p = window.__portal, R = p.regions.find((q) => q.id === rid);
+                const dn = await p.regionDN(R, id, z, x, y);
                 if (!dn) return null; let s = 0, n = 0; for (const v of dn) { s += v; if (v === 255) n++; }
-                return {sum: s, n255: n, px: [dn[10*256+10], dn[128*256+128], dn[50*256+200], dn[255*256+0]]}; }""", [lid, z, x, y])
+                return {sum: s, n255: n, px: [dn[10*256+10], dn[128*256+128], dn[50*256+200], dn[255*256+0]]}; }""", [rid, lid, z, x, y])
             check(got is not None and got["sum"] == exp["sum"] and got["n255"] == exp["n255"] and got["px"] == exp["px"],
                   f"tile {lid} {zxy} decodes to the pipeline's numbers (sum {got and got['sum']} vs {exp['sum']})")
 
@@ -472,10 +476,10 @@ with sync_playwright() as pw:
     # every region has its mark, in sight on the globe as it rests, with its label inside the map and clear of the others'
     mks = page.evaluate("""() => { const p = window.__portal, m = p.map, box = m.getContainer().getBoundingClientRect(), c = m.getCenter(), rad = Math.PI / 180;
         return [...document.querySelectorAll('.pulse')].map((e, i) => { const R = p.regions[i], lon = (R.bounds[0] + R.bounds[2]) / 2, lat = (R.bounds[1] + R.bounds[3]) / 2;
-            const r = e.getBoundingClientRect(), l = e.parentElement.querySelector('.pulse-label').getBoundingClientRect(), w = e.parentElement;
+            const r = e.getBoundingClientRect(), le = e.parentElement.querySelector('.pulse-label'), l = le && le.getBoundingClientRect(), w = e.parentElement;
             const arc = Math.acos(Math.sin(lat * rad) * Math.sin(c.lat * rad) + Math.cos(lat * rad) * Math.cos(c.lat * rad) * Math.cos((lon - c.lng) * rad)) / rad;
             return {id: R.id, arc, shown: getComputedStyle(w).display !== 'none' && +getComputedStyle(w).opacity > 0.9, x: r.left + 7 - box.left, y: r.top + 7 - box.top,
-                    label: [l.left - box.left, l.top - box.top, l.right - box.left, l.bottom - box.top], w: box.width, h: box.height}; }); }""")
+                    label: l ? [l.left - box.left, l.top - box.top, l.right - box.left, l.bottom - box.top] : null, w: box.width, h: box.height}; }); }""")
     # the regions the globe faces, by the app's rule (faceRegions): the smallest is left out until the rest lie within
     # 150° of longitude, so a small region far from the others (one made on request) may rest on the far side
     area = lambda R: (R["bounds"][2] - R["bounds"][0]) * (R["bounds"][3] - R["bounds"][1])
@@ -486,11 +490,16 @@ with sync_playwright() as pw:
         face = [R for R in face if R is not small]
     faced = {R["id"] for R in face}
     seen = [k for k in mks if k["id"] in faced]
+    labelled = [k for k in seen if k["label"]]
     apart = all(a["label"][2] <= b["label"][0] or b["label"][2] <= a["label"][0] or a["label"][3] <= b["label"][1] or b["label"][3] <= a["label"][1]
-                for i, a in enumerate(seen) for b in seen[i + 1:])
-    check(len(mks) == len(regions) and all(k["shown"] and k["arc"] < 75 and 0 < k["label"][0] and k["label"][2] < k["w"] and 0 < k["label"][1] and k["label"][3] < k["h"] for k in seen) and apart,
-          "on the resting globe every region it faces has its mark in sight and its label inside the map: "
-          + ", ".join(f"{k['id']} {k['arc']:.0f}° from the middle{'' if k['id'] in faced else ' (not faced: small and far)'}" for k in mks))
+                for i, a in enumerate(labelled) for b in labelled[i + 1:])
+    # a mark close to an earlier region's mark (Japan's beside the Korean Peninsula's) has no label of its own: it shares that one's
+    shares = all(k["label"] or any(abs(k["x"] - o["x"]) < 60 and abs(k["y"] - o["y"]) < 60 for o in labelled) for k in seen)
+    check(len(mks) == len(regions) and all(k["shown"] and k["arc"] < 75 for k in seen) and labelled
+          and all(0 < k["label"][0] and k["label"][2] < k["w"] and 0 < k["label"][1] and k["label"][3] < k["h"] for k in labelled) and apart and shares,
+          "on the resting globe every region it faces has its mark in sight and a label inside the map, its own or a close neighbour's: "
+          + ", ".join(f"{k['id']} {k['arc']:.0f}° from the middle{'' if k['label'] or k['id'] not in faced else ' (label shared)'}"
+                      f"{'' if k['id'] in faced else ' (not faced: small and far)'}" for k in mks))
     page.screenshot(path=str(shots / "09_globe_seasonal.png"))
     # zoomed all the way out, the map asks for tiles coarser than the archive holds; they are averaged in the browser
     page.evaluate("window.__portal.map.jumpTo({zoom: 1.2})")
@@ -699,7 +708,11 @@ with sync_playwright() as pw:
     check(y1 > y0 + 100 and 0 <= top < vh * 0.5, f"About: section link scrolls its heading into view (scrolled {y1 - y0:.0f} px, heading at {top:.0f} px)")
     page.evaluate("window.scrollTo(0, 0)")
     page.click(".tab[data-tab=download]")
-    check(page.locator("#dlTable tbody tr").count() == 160, "download table lists 160 months: " + page.inner_text("#dlTotal"))
+    rec = page.evaluate("(() => { const R = window.__portal.focus; return {n: R.months.length, first: R.record.first, last: R.record.last, name: R.name}; })()")
+    span = (int(rec["last"][:4]) - int(rec["first"][:4])) * 12 + int(rec["last"][5:]) - int(rec["first"][5:]) + 1
+    rows = page.locator("#dlTable tbody tr").count()
+    check(rows == rec["n"] == span, f"download table lists every month of {rec['name']}, {rec['first']} to {rec['last']}, "
+          f"none missing ({rows} rows, {span} months): " + page.inner_text("#dlTotal"))
 
     # narrow screen
     page.set_viewport_size({"width": 430, "height": 860})

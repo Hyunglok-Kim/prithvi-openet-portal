@@ -122,6 +122,11 @@ const CITIES = {
     ["Strasbourg", 7.7521, 48.5734], ["Bordeaux", -0.5792, 44.8378], ["Lille", 3.0573, 50.6292],
     ["Rennes", -1.6778, 48.1173], ["Montpellier", 3.8767, 43.6108], ["Brest", -4.4861, 48.3904],
     ["Clermont-Ferrand", 3.087, 45.7772], ["Dijon", 5.0415, 47.322], ["Ajaccio", 8.7369, 41.9192]],
+  jp: [["Tokyo", 139.6917, 35.6895], ["Osaka", 135.5023, 34.6937], ["Nagoya", 136.9066, 35.1815],
+    ["Sapporo", 141.3545, 43.0618], ["Fukuoka", 130.4017, 33.5902], ["Sendai", 140.8719, 38.2682],
+    ["Hiroshima", 132.4553, 34.3853], ["Kyoto", 135.7681, 35.0116], ["Niigata", 139.0364, 37.9162],
+    ["Kanazawa", 136.6562, 36.5613], ["Kagoshima", 130.5581, 31.5966], ["Naha", 127.6809, 26.2124],
+    ["Aomori", 140.74, 40.8244], ["Kochi", 133.5311, 33.5597], ["Kushiro", 144.3815, 42.9849]],
   carmel: [["San Jose", -121.8863, 37.3382], ["Salinas", -121.6555, 36.6777], ["Monterey", -121.8947, 36.6002],
     ["Carmel Valley", -121.7319, 36.4797], ["Watsonville", -121.7569, 36.9102], ["Gilroy", -121.5683, 37.0058],
     ["Morgan Hill", -121.6544, 37.1305], ["Hollister", -121.4016, 36.8525], ["Big Sur", -121.8081, 36.2704]],
@@ -130,6 +135,7 @@ const CITIES = {
 const EXAMPLES = {
   kp: { box: [127.15, 38.10, 127.45, 38.30], boxName: "the Cheorwon plain", point: [127.28, 38.20] },
   fr: { box: [1.45, 48.05, 1.80, 48.30], boxName: "the Beauce plain", point: [1.63, 48.20] },
+  jp: { box: [138.90, 37.65, 139.20, 37.85], boxName: "the Echigo plain", point: [139.05, 37.75] },
   carmel: { box: [-121.80, 36.44, -121.62, 36.54], boxName: "the Carmel Valley", point: [-121.73, 36.48] },
 };
 
@@ -682,7 +688,7 @@ function initMap() {
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
-  window.__portal = { map, state, getDN, dnCache, exact: () => exactDecode, zoom: CAT.zoom,          // handle for tests and debugging
+  window.__portal = { map, state, getDN, regionDN, dnCache, exact: () => exactDecode, zoom: CAT.zoom,          // handle for tests and debugging
                       get L() { return FOCUS.L; }, regions: REG, get focus() { return FOCUS; }, regionAt,
                       bg: BG, fine: FINE, fineZoom: Math.max(0, ...REG.map((R) => R.fineZoom)), note: () => noteShown,
                       globeView, opening: intro ? { from: start, turn: INTRO.turn, south: INTRO.south, back: INTRO.back } : null };
@@ -927,6 +933,7 @@ function fineNear(point) {
   return near.length ? near[0][1] : null;
 }
 let cityMarkers = [], pulses = [];
+const MARK_SHARE = 15;           // degrees of arc: a region's mark this close to an earlier one's shares its label (addMarkers)
 /* Our place names of all the regions, in one list (the "Go to" list refers to them by their place in it). */
 const places = () => REG.flatMap((R) => (CITIES[R.id] || []).map(([name, lng, lat]) => ({ name, lng, lat, region: R })));
 function addMarkers() {
@@ -934,11 +941,18 @@ function addMarkers() {
      faces, to the left: towards the middle of the globe, so that it stays inside the globe and the map box
      when the region is near the edge. A mark that has gone round the back of the globe is not shown.
      No position on the root: MapLibre makes a marker absolute, and overriding that turns it into a
-     full-width block whose "centre" is half the map away. */
-  pulses = REG.map((R) => {
+     full-width block whose "centre" is half the map away.
+     Two regions can be neighbours: on the far-out globe the marks of Japan and the Korean Peninsula are some
+     fifteen pixels apart, and two labels would lie on top of each other and the other mark. A mark within
+     MARK_SHARE degrees of an earlier region's mark therefore has no label of its own; the earlier one's
+     "Available now" stands for both. */
+  const at = (R) => [midLon(R) - 0.6, midLat(R) - 0.6];
+  pulses = REG.map((R, i) => {
     const left = midLon(R) > GLOBE.center[0] + 1;
-    const node = el("div", { style: "width:14px;height:14px" }, [el("div", { class: "pulse" }), el("div", { class: "pulse-label" + (left ? " to-left" : "") }, "Available now")]);
-    return new maplibregl.Marker({ element: node, anchor: "center", opacityWhenCovered: "0" }).setLngLat([midLon(R) - 0.6, midLat(R) - 0.6]).addTo(map);
+    const shared = REG.slice(0, i).some((Q) => arcDeg(...at(Q), ...at(R)) < MARK_SHARE);
+    const node = el("div", { style: "width:14px;height:14px" }, [el("div", { class: "pulse" }),
+      ...(shared ? [] : [el("div", { class: "pulse-label" + (left ? " to-left" : "") }, "Available now")])]);
+    return new maplibregl.Marker({ element: node, anchor: "center", opacityWhenCovered: "0" }).setLngLat(at(R)).addTo(map);
   });
   const font = `500 11.5px ${getComputedStyle(document.body).fontFamily}`;
   cityMarkers = places().map((p) => ({ xy: worldXY(p.lng, p.lat), w: Math.ceil(textWidth(p.name, font)) + 4,

@@ -39,9 +39,28 @@ def source_grid(tif):
     ds = gdal.Open(tif)
     srs = osr.SpatialReference(wkt=ds.GetProjection())
     epsg, gt = srs.GetAuthorityCode(None), ds.GetGeoTransform()
-    return {"grid": f"EPSG:{epsg}, {abs(gt[1]):g} m, {ds.RasterXSize} x {ds.RasterYSize} px",
-            "epsg": int(epsg) if epsg else None, "crs": srs.GetName(), "res_m": abs(gt[1]),
+    if epsg:
+        return {"grid": f"EPSG:{epsg}, {abs(gt[1]):g} m, {ds.RasterXSize} x {ds.RasterYSize} px",
+                "epsg": int(epsg), "crs": srs.GetName(), "res_m": abs(gt[1]),
+                "width": ds.RasterXSize, "height": ds.RasterYSize, "bands": ds.RasterCount}
+    # A grid made for the region, without an EPSG code (Japan's Albers equal-area): name it by its parameters.
+    # Each file carries the definition, so software that reads the files needs nothing more.
+    proj4 = srs.ExportToProj4().strip()
+    crs = crs_words(proj4) or srs.GetName()
+    return {"grid": f"{crs}, {abs(gt[1]):g} m, {ds.RasterXSize:,} × {ds.RasterYSize:,} pixels",
+            "epsg": None, "crs": crs, "proj4": proj4, "res_m": abs(gt[1]),
             "width": ds.RasterXSize, "height": ds.RasterYSize, "bands": ds.RasterCount}
+
+
+def crs_words(proj4):
+    """A projection without an EPSG code in words, from its PROJ string; '' for kinds not written out here."""
+    p = dict(kv.lstrip("+").split("=", 1) for kv in proj4.split() if "=" in kv)
+    deg = lambda k, pos, neg: f"{abs(float(p[k])):g}°{pos if float(p[k]) >= 0 else neg}"
+    if p.get("proj") == "aea" and all(k in p for k in ("lat_0", "lon_0", "lat_1", "lat_2")):
+        return (f"Albers equal-area ({p.get('ellps') or p.get('datum') or 'custom ellipsoid'}, centred at "
+                f"{deg('lat_0', 'N', 'S')} {deg('lon_0', 'E', 'W')}, standard parallels {deg('lat_1', 'N', 'S')} and "
+                f"{deg('lat_2', 'N', 'S')}; no EPSG code)")
+    return ""
 
 
 def tiles_at(rd, z):
@@ -141,6 +160,10 @@ def main():
                          "when that is not the training period (a region with one year of maps, say)")
     ap.add_argument("--region-kind", default="", help="'request' for a region made on someone's request")
     ap.add_argument("--mask-zoom", type=int, default=6, help="zoom of the coverage mask's cells (6 is about 2 km); -1 for none")
+    ap.add_argument("--bounds", choices=("grid", "mask"), default="grid",
+                    help="the region's box: that of its grid (the default), or that of the mask, i.e. of where its maps have "
+                         "values. For a grid whose box takes in much more than the land (Japan's reaches four degrees west "
+                         "of its westernmost island), the mask's box is what the page should fit and put its mark in.")
     a = ap.parse_args()
 
     sha = {}
@@ -234,6 +257,12 @@ def main():
     mask = coverage_mask(a.out_dir, clim_files, a.mask_zoom, 10) if a.mask_zoom >= 0 and clim_files else None
     if mask:
         cat["mask"] = mask
+        if a.bounds == "mask":
+            n = TILE * 2 ** mask["zoom"]
+            lon = lambda x: round(x / n * 360 - 180, 5)
+            lat = lambda y: round(math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n)))), 5)
+            cat["bounds_grid"] = cat["bounds"]
+            cat["bounds"] = [lon(mask["x0"]), lat(mask["y0"] + mask["h"]), lon(mask["x0"] + mask["w"]), lat(mask["y0"])]
     # the other regions of the tile set: each has a folder with a catalog of its own inside this one
     subs = []
     for p in sorted(glob.glob(os.path.join(a.out_dir, "*", "catalog.json"))):

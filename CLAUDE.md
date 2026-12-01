@@ -2,7 +2,7 @@
 
 Web portal for 30 m monthly evapotranspiration (ET) maps made with Prithvi-OpenET-Tower. It opens
 on the whole globe, which turns into place facing the regions that have ready-made maps (today the
-Korean Peninsula and France); the rest of the land carries a named background layer from another
+Korean Peninsula, France and Japan); the rest of the land carries a named background layer from another
 global ET product. It zooms from a whole region down to the native 30 m, says at the top of the map
 when the view has gone past what is published at a place, shows on a small fixed world map where
 data exists, and takes requests for other regions.
@@ -11,14 +11,16 @@ before changing anything.
 
 **Status (November 2026): public preview.** The portal is live on GitHub Pages
 (https://hyunglok-kim.github.io/prithvi-openet-portal/) and embedded on https://hydroai.net/data#et.
-Three regions have maps: the Korean Peninsula (since 2026-11-15), France, the mainland and Corsica
-(since 2026-11-21), and the Carmel River area in California, made on request (since 2026-11-27). For the
-first two the public site reads a **reduced copy** of the browse tiles — zoom 3–10, about
+Four regions have maps: the Korean Peninsula (since 2026-11-15), France, the mainland and Corsica
+(since 2026-11-21), Japan, its main islands and the islands around them (since 2026-12-01), each April
+2013 to August 2026, 161 months with none missing (September 2025 was added to the first two on
+2026-12-01), and the Carmel River area in California, made on request (since 2026-11-27). For the
+first three the public site reads a **reduced copy** of the browse tiles — zoom 3–10, about
 120 m, plus the native 30 m inside nineteen small areas around the paper's flux-tower sites (eight
-on the Korean Peninsula, eleven in France) — the Carmel River area is public whole, at 30 m (since
+on the Korean Peninsula, eleven in France; Japan has none) — the Carmel River area is public whole, at 30 m (since
 2026-11-28, see "A region made on request") —
-from tile repositories on GitHub Pages (three for the Korean Peninsula, seven for France, one for the Carmel River area), because
-GitHub Pages cannot hold the full sets (17.6 GB and 49.8 GB) and because the full 30 m maps are
+from tile repositories on GitHub Pages (three for the Korean Peninsula, seven for France, four for Japan, one for the Carmel River area), because
+GitHub Pages cannot hold the full sets (17.6 GB, 49.8 GB and 25.8 GB) and because the full 30 m maps are
 released after the paper is accepted; the full sets are served only inside the lab. A line at
 the top of the page says so. The GeoTIFFs are not published. The
 request backend (`worker/`) is deployed and connected. Lab-internal operations (storage paths, how
@@ -66,9 +68,10 @@ any static host with HTTP Range support → browser
 
 A region is one stretch of land with ready-made maps, made from one set of GeoTIFFs on one grid.
 Today: `kp`, the Korean Peninsula (EPSG:5179, files `KP_…`), `fr`, France (EPSG:2154, files
-`FR_…`), and `carmel`, a box around the Carmel River watershed in California (EPSG:32610, files
-`CARMEL_…`; see "A region made on request" below). Everything about a region is in **its own
-catalog**, and nothing in the app names one.
+`FR_…`), `jp`, Japan (an Albers equal-area grid made for Japan, without an EPSG code, files `JP_…`;
+see "A grid without an EPSG code" below), and `carmel`, a box around the Carmel River watershed in
+California (EPSG:32610, files `CARMEL_…`; see "A region made on request" below). Everything about a
+region is in **its own catalog**, and nothing in the app names one.
 
 - **Where things are.** The first region's tiles sit at the top of the tile set (`catalog.json`,
   `monthly/`, `clim/`, and the background). Every other region has a folder inside it, named by
@@ -116,8 +119,8 @@ set it apart, both written into its catalog by `make_catalog.py`:
 - `region.kind` = `request` (`--region-kind request`): the first catalog lists such regions after the
   others, so buttons and sentences name the large ones first.
 - The resting globe does not turn for it: `faceRegions()` leaves out the smallest region until the others
-  lie within 150° of longitude, so the globe still faces the Korean Peninsula and France (65.4°E) and the
-  Carmel River mark rests on the far side. It is reached from its button, "Go to" and the coverage card.
+  lie within 150° of longitude, so the globe still faces the Korean Peninsula and France (65.4°E; with Japan,
+  68.5°E) and the Carmel River mark rests on the far side. It is reached from its button, "Go to" and the coverage card.
 - Its source is a request folder in the lab's archive, laid out differently (`maps/CARMEL_ET30m_YYYYMM.tif`)
   and named after the person who asked. On the server `src/carmel/` holds links in the layout the pipeline
   expects and a `SHA256SUMS` with those paths, so no file name, path or catalog field carries the name.
@@ -146,12 +149,29 @@ set it apart, both written into its catalog by `make_catalog.py`:
 - The notes about what is published name the regions once, in the title: with three regions the body's
   repeat of the list made the note tall enough to cover the "Request this area" button of the popup.
 
+**A grid without an EPSG code (Japan, added 2026-12-01).** The Japanese maps are on an Albers equal-area grid
+centred at 36°N, 137°E (standard parallels 30°N and 42°N, GRS80), 71,862 × 76,672 pixels of 30 m, which has no
+EPSG code; every file carries it as WKT, so GDAL and rasterio read it as they read any other. `make_catalog.py`
+then names the grid by its parameters (`crs_words`: "Albers equal-area (GRS80, centred at 36°N 137°E, standard
+parallels 30°N and 42°N; no EPSG code)") and keeps its PROJ string (`source.proj4`); the Download tab shows those
+words, and the code examples transform into the file's own `src.crs`, as for every region. The box of that grid in
+lon/lat starts at 118.9°E, four degrees west of the westernmost island, over the East China Sea and the Chinese
+coast, so Japan's catalog takes its `bounds` from its mask (`--bounds mask`; the grid's own box is kept as
+`bounds_grid`): that is the box the page fits, puts the region's mark in the middle of, and looks in first when it
+asks whether a place is Japan's. Its maps cover the four main islands and the islands around them, from Rebun in
+the north to Yonaguni and Hateruma in the south-west, Tsushima, Oki, Sado and the Izu islands included; the
+Ogasawara and Daito islands are not (checked on the annual layer, 2026-12-01). The Korean Peninsula and Japan are
+neighbours, so many tiles over the Korea Strait and the East Sea are put together from both (`getDN`, the first
+region's pixel first); no place has values in both.
+
 To add a region: build its tiles and catalog (`REGION=<id>`, "Building tiles"), rebuild the first
 catalog so that it lists the new one, re-make the background with one more `--hide` (it must not
 show under the new maps), re-make the coverage picture with one more `--region`, make and publish
 the region's reduced copy and link it from the first one, and add its place names (`CITIES`) and a
 place for the code examples (`EXAMPLES`) in `app.js`. Then read the About tab: sentences about one
-region carry `data-for-region` and show only when that region is there.
+region carry `data-for-region` and show only when that region is there. A grid much larger than its
+land (Japan's is 94 % sea on the zoom-12 grid) is built in chunks: `TILE_ARGS=--chunk` and
+`CLIM_ARGS="--rows 4096"` in its settings file ("Building tiles").
 
 **Tile contract.** A tile is a 256 px 8-bit grayscale PNG holding values, not colours:
 `value = DN × dn_step`, `DN 255 = no data`. `dn_step` is 1 mm/month for monthly and climatology
@@ -195,8 +215,10 @@ are elsewhere. With one region the globe faces that region (127.6°E, 30°N for 
 the view the page opened on until France was added). With several it faces the middle of them, so
 that each is in sight with its mark: the longitude halfway between the westernmost and the
 easternmost region, the latitude unchanged, so the globe keeps its size (`faceRegions()`). For the
-Korean Peninsula and France that is 65.4°E, 30°N: Eurasia from end to end, each region about 51°
-from the middle of the globe. How the page gets there (`INTRO`, `runOpening()`) is the same kind of opening as
+Korean Peninsula and France that was 65.4°E, 30°N: Eurasia from end to end, each mark about 51°
+from the middle of the globe. With Japan (since 2026-12-01) it is 68.5°E, 30°N, the marks 49° (the Korean Peninsula), 53° (France) and
+54° (Japan) from the middle; the Carmel River area stays on the far side (see "A region made on
+request"). How the page gets there (`INTRO`, `runOpening()`) is the same kind of opening as
 HDCA's — a sweep from 140° to the west, growing from about half size — which the lab head asked for
 on both portals ("more dynamic on entering from the data card"). One difference is deliberate:
 HDCA's globe keeps turning slowly afterwards, ours comes to rest, because it has somewhere to be —
@@ -248,7 +270,10 @@ facing the region that has our maps, with the mark on it.
   towards the middle of the globe, so that it stays inside the globe and the map box when the
   region is near the edge (on a phone the two labels then sit side by side between the marks). A
   mark that has gone round the back of the globe is not shown (`opacityWhenCovered: "0"`; MapLibre
-  would otherwise leave it there at a fifth of its strength).
+  would otherwise leave it there at a fifth of its strength). Neighbours share a label: Japan's mark
+  is some fifteen pixels from the Korean Peninsula's on the far-out globe, and two labels lay on top
+  of each other and of the other mark, so a mark within `MARK_SHARE` (15°) of an earlier region's has
+  none of its own and the earlier one's "Available now" stands for both.
 - **Off switches.** Reduced motion, `intro=0` and `view=region` (or `view=<region id>`) open at
   rest. The visitor's first drag or scroll takes over from the turn.
 - `minZoom` is 0.5, as on HDCA (a phone's globe view is below zoom 1); during the turn it is 0,
@@ -321,6 +346,11 @@ When the view has gone past what is published at a place, a note appears at the 
   `fine.what`); buttons go to the three nearest of that region. A region without sample areas
   hears where the others' are and gets one button, to the nearest region that has them.
 
+With four regions the title of the "outside" note is still two lines on its 440 px, as it was with three; on a
+standalone desktop page (map 558 px tall) its bottom then lies about 9 px over the top of the popup's "Request this
+area" button, the same before and after Japan was added, and the note has a button of its own for the same thing.
+Inside the lab site's frame (map 718 px tall) the two are some 70 px apart.
+
 A note is drawn again when what it says has changed, not only when its kind has (`noteSaid`): the
 nearest region, or the region and its three nearest areas. The view can move a long way inside one
 situation.
@@ -369,6 +399,25 @@ pipeline/run_layers.sh catalog                                               # t
   for its tiles. One month of France (38,140 × 35,466 px; 49,152 × 45,056 px on the zoom-12 grid)
   takes 5 to 19 minutes (10 on average) and up to 17 GB; all 160 months took 82 minutes, started 16 at a time
   and widened to 28, and the climatology step 22 (5 for the climatology, 17 for its tiles).
+- **A large grid that is mostly sea is built in chunks.** Japan's grid (71,862 × 76,672 px; 81,920 × 81,920
+  px on the zoom-12 grid, 6.7 Gpx) is 94 % sea there. Warped whole, one month would hold some 50 GB.
+  `build_tiles.py --chunk` (`TILE_ARGS=--chunk` in `local.jp.env`) warps one tile of zoom 8 at a time
+  (4,096 px square at zoom 12) and skips those without data (70–77 of Japan's 400: it reads where there is
+  data from 32 × 32-pixel blocks of the source, gathered while the source is read for the statistics),
+  carries the sums and counts down to zoom 8 and makes zoom 7–3 from them, so every level keeps the rule of
+  the whole-grid way. A Japanese month then holds under 6 GB and takes about 9 minutes, five of them for
+  reading the file once for the statistics (decompressing two pixel-interleaved bands of 5.5 Gpx); all 161
+  took 31 minutes, 44 at a time. `build_clim.py --rows 4096` (`CLIM_ARGS`) works through the grid a strip at a
+  time and makes the annual total's strips in parallel: a few GB a worker instead of about 60; on a test set
+  its files and summary were the whole-grid ones exactly (every pixel, tag and number). Japan's climatology
+  took 22 minutes (11 for the twelve monthly means, 1 for the annual total, 10 for the tiles), beside the months.
+- **Chunked and whole-grid tiles agree to the rounding, not to the byte.** GDAL reprojects with an
+  approximate transformer (up to 1/8 pixel off), fitted over the pieces it works in, so one month cut in
+  other pieces comes out slightly different. A Korean month built both ways: 95.6 % of the 30 m tile
+  pixels identical, 4.4 % one step apart (1 mm/month), 0.02 % with a value in one and none in the other
+  (at edges); the statistics, which come from the native grid, the same. With the exact transform
+  (`errorThreshold=0`) the two agree pixel for pixel. The Korean Peninsula and France stay whole-grid,
+  as all their months were built; Japan is chunked throughout.
 - `xargs` takes `SIGUSR1` to run one more job at a time and `SIGUSR2` for one fewer, so a run that
   turns out to have room can be widened without starting again. Send them one by one with a second
   between: signals that arrive together count as one.
@@ -376,6 +425,7 @@ pipeline/run_layers.sh catalog                                               # t
   GeoTIFFs stay in `work/clim/`. A month's file is 19–144 MB (most are 80–135 MB). The Korean set is
   17.6 GB: 16.2 GB monthly (981,615 tiles) plus 1.4 GB for the climatology layers. The French set
   is 49.8 GB: 46.0 GB monthly (2,666,565 tiles; a month's file is 54–534 MB) plus 3.9 GB for the
+  climatology layers. The Japanese set is 25.8 GB: 23.5 GB monthly (1,616,813 tiles; a month's file is 41–221 MB) plus 2.3 GB for the
   climatology layers.
 - `make_catalog.py` keeps the version name of the catalog it replaces unless `--version` is given
   (the data are the same under a rewritten catalog), reads the grid of the GeoTIFFs for the
@@ -445,6 +495,15 @@ python pipeline/make_preview_copy.py --src /path/to/out/fr --out /path/to/public
   first folder), and that is the only tie between the two copies: either can be rebuilt without
   the other. A region left without a `--link` is left out of the copy's list, so a public catalog
   never points at a catalog that is not there.
+- The Japanese copy (2026-12-01) is 2.53 GB in four folders, `prithvi-openet-tiles-jp-1` to `-4` (764, 763, 767 and 236 MB;
+  `--volume-mb 780` as for France; no sample areas, so no `.fine.pmtiles`). The Korean copy's catalog links it after France:
+  `--link fr=… --link jp=../prithvi-openet-tiles-jp-1/catalog.json --link carmel=…`.
+- **A month added to a region** (September 2025 to the Korean Peninsula and France, 2026-12-01): the copy
+  is rebuilt into a fresh folder, and only the new month's archives (`.pmtiles`, `.fine.pmtiles`, `.json`),
+  the catalog and the READMEs go into the repositories. The month lands in the last folder of its region
+  (`-3`, `-fr-7`) because the folders are filled in the order of the record and the new month comes after
+  the last folder's first one, so no archive changes repository; check that before committing (a month
+  added early in a record would move every later one).
 - **The order of going public matters when a region is added**: first the new region's
   repositories (nothing reads them yet), then the portal app that knows about regions (with the
   old first catalog it simply shows one region), and last the first region's new catalog and
@@ -643,14 +702,16 @@ ET panel back. After an edit, check every card on the live page, not only your o
 
 **The hub card (since 2026-11-17).** On that page's hub each dataset card opens with a short
 silent loop and lists key facts and what the portal offers. Ours says "30 m, monthly",
-"April 2013 – August 2026, 160 monthly maps per region (the Carmel River area: October 2024 –
-September 2025)", "Korean Peninsula, France and the Carmel River area now; any other land area on
-request" and "Paper under review. Until it is accepted the maps are shown down to about 120 m, and
+"April 2013 – August 2026, 161 monthly maps per region (the Carmel River area: October 2024 –
+September 2025)", "Korean Peninsula, France, Japan and the Carmel River area now; any other land area
+on request" and "Paper under review. Until it is accepted the maps are shown down to about 120 m, and
 at 30 m in 19 sample areas and the whole Carmel River area". **Those words repeat this portal's own
 numbers: when the record, the regions, the sample areas or the paper's status change, change the
 card too** (France was added to it on 2026-11-21, the day its maps went up, and the count of
 sample areas went from eight to 19 the same day; the Carmel River area on 2026-11-27, and its 30 m
-on 2026-11-28, published 02:58:24 UTC, the embed then 34,421 characters).
+on 2026-11-28, published 02:58:24 UTC, the embed then 34,421 characters; Japan and the 161st month
+on 2026-12-01). Until 2026-12-01 the card said "160 monthly maps" on purpose: the record
+then had no map for September 2025.
 
 Its loop (`et-v3`, since France went up) opens on the globe with ET over all land, comes down on
 France, goes across to the Korean Peninsula and into the Pyeongchang sample area at 30 m, in mean
@@ -690,13 +751,15 @@ Left:
    hydroai.net/data: its Status line, and its loop if the public copy of the tiles changes (see
    "The hub card").
 4. **Other regions.** The app takes any number of regions (see "Regions" for the steps). France was
-   the second (2026-11-21). The buttons over the map and the resting view of the globe were laid
-   out for two: with a third, look again at the room over the map (`.region-btn`, the container
-   rules in `portal.css`) and at whether one view of the globe can still hold every mark.
+   the second (2026-11-21), the Carmel River area the third (2026-11-27, on request), Japan the
+   fourth (2026-12-01). With each, look again at the room over the map (`.region-btn`, the container
+   rules in `portal.css`), at whether one view of the globe can still hold every mark, and at
+   whether marks or labels lie on one another (`MARK_SHARE`).
 5. **Sample areas for a further region** are the lab head's decision each time (see the rules
    below). France's were asked when France went up and added the same day: the paper's eleven
    French flux-tower sites, as on the Korean Peninsula. The outlines go into a `--fine` file for
-   the region and its copy is rebuilt.
+   the region and its copy is rebuilt. Japan went up without any (2026-12-01) and the question was
+   put to the lab head with the paper's eight Japanese sites as the recommendation.
 
 ## Rules that must survive any redesign
 
@@ -787,9 +850,9 @@ Left:
 - **Panels over the map follow the map's width, not the window's.** In the two-column layout a
   1,100 px window leaves a 650 px map. A container query on `.mapwrap` drops the opacity slider and
   the resolution pill there, and `fitPadding()` fits the region to the right of the coverage card.
-- **A full-record click costs one small request per month** (160) once each archive's directory is
+- **A full-record click costs one small request per month** (161) once each archive's directory is
   cached. If that feels slow on public hosting, build a per-pixel time-series store instead of
-  reading 160 archives.
+  reading 161 archives.
 - **A button inside a map marker must stop its click.** Marker elements sit inside the map's canvas
   container, so a click on one also reaches the map as a click on that spot (`stopPropagation` in
   the sample-area tags).
@@ -837,6 +900,12 @@ Left:
   goes to zoom 12 while most of the map is zoom-10 cells enlarged; what the numbers stand for at a
   place is `topZoomAt()`, and every label asks that.
 
+- **Neighbouring regions share tiles.** "From zoom 3 on, regions that lie apart never share a tile" stopped
+  being true with Japan: the Korean Peninsula and Japan share coarse tiles over the Korea Strait and the East Sea
+  (zoom 5 tile 27/12 holds both), and the map's tile there (`getDN`) is put together from both, the first region's
+  pixel first. So the smoke test compares each region's own tile (`regionDN`, on the test handle) with the
+  pipeline's numbers, not the map's tile. No pixel has values in both (checked at zoom 10 and 12: no tile is in
+  both archives there).
 - **A box is not a region.** The first build treated a place as "ours" when it lay inside the
   bounding box of the grid. For the Korean Peninsula the box holds a little of China and Russia
   and nobody noticed; the box of France's grid holds Belgium, Switzerland, half of northern Italy

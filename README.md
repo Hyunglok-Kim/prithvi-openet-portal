@@ -8,19 +8,19 @@ Science and Technology.
 **Live:** https://hyunglok-kim.github.io/prithvi-openet-portal/ — also embedded at
 https://hydroai.net/data#et.
 
-**Status: public preview.** The paper on this dataset is under review. Three regions have ready-made
-maps: the Korean Peninsula and France (the mainland and Corsica), both from April 2013 onward, and the
-Carmel River area in California, one year (October 2024 to September 2025) made on request. The
-public site shows the Korean Peninsula and France down to about 120 m per pixel (a reduced copy of the
-browse tiles), and at the native 30 m in nineteen small areas around the paper's flux-tower sites, eight
-on the Korean Peninsula and eleven in France; the Carmel River area is shown whole at 30 m. The full 30 m
-maps and the GeoTIFFs will be released after the paper is accepted. The model code is at
+**Status: public preview.** The paper on this dataset is under review. Four regions have ready-made
+maps: the Korean Peninsula, France (the mainland and Corsica) and Japan, each April 2013 to August 2026
+(161 months), and the Carmel River area in California, one year (October 2024 to September 2025) made on
+request. The public site shows the Korean Peninsula, France and Japan down to about 120 m per pixel (a
+reduced copy of the browse tiles), and at the native 30 m in nineteen small areas around the paper's
+flux-tower sites, eight on the Korean Peninsula and eleven in France; the Carmel River area is shown whole
+at 30 m. The full 30 m maps and the GeoTIFFs will be released after the paper is accepted. The model code is at
 [Prithvi_OpenET_code_public](https://github.com/Hyunglok-Kim/Prithvi_OpenET_code_public).
 
 ## What it does
 
 - Opens on the whole globe, which sweeps round and settles facing the regions with ready-made maps
-  (the Korean Peninsula and France), each with its mark, sized to the map on any screen. The rest
+  (the Korean Peninsula, France and Japan), each with its mark, sized to the map on any screen. The rest
   of the land carries a background layer from another product (MOD16A2GF, NASA), named wherever a
   value from it appears: it is context, not this model's output. A small fixed world map shows
   where our data exists; all other land can be requested.
