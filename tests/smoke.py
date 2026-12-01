@@ -773,7 +773,8 @@ with sync_playwright() as pw:
     ph.goto(a.base + sep + "intro=0", wait_until="domcontentloaded")      # first, where the middle of the map is on this page (a copy without the notice is shorter)
     ph.wait_for_function("window.__portal && window.__portal.map && window.__portal.map.loaded()", timeout=60000)      # and let it finish: Firefox has crashed when a map was navigated away from while starting up
     mid = ph.evaluate("document.querySelector('#mapMid').getBoundingClientRect().top")
-    ph.set_viewport_size({"width": 390, "height": int(min(700, mid - 40))})      # a window that ends above it
+    if mid - 40 < 700:                                                    # a window that ends above it; when the 700 px one already
+        ph.set_viewport_size({"width": 390, "height": int(mid - 40)})     # does, leave it: Playwright's Firefox hangs on a resize to the same size
     ph.goto(a.base, wait_until="domcontentloaded")
     ph.wait_for_function("window.__portal && window.__portal.map && window.__portal.map.loaded()", timeout=60000)
     ph.wait_for_function("document.querySelector('#boot') === null", timeout=15000)
