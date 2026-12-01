@@ -710,7 +710,7 @@ numbers: when the record, the regions, the sample areas or the paper's status ch
 card too** (France was added to it on 2026-11-21, the day its maps went up, and the count of
 sample areas went from eight to 19 the same day; the Carmel River area on 2026-11-27, and its 30 m
 on 2026-11-28, published 02:58:24 UTC, the embed then 34,421 characters; Japan and the 161st month
-on 2026-12-01). Until 2026-12-01 the card said "160 monthly maps" on purpose: the record
+on 2026-12-01, published 12:51:20 UTC, the embed then 34,435 characters). Until 2026-12-01 the card said "160 monthly maps" on purpose: the record
 then had no map for September 2025.
 
 Its loop (`et-v3`, since France went up) opens on the globe with ET over all land, comes down on
