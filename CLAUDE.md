@@ -710,26 +710,31 @@ numbers: when the record, the regions, the sample areas or the paper's status ch
 card too** (France was added to it on 2026-11-21, the day its maps went up, and the count of
 sample areas went from eight to 19 the same day; the Carmel River area on 2026-11-27, and its 30 m
 on 2026-11-28, published 02:58:24 UTC, the embed then 34,421 characters; Japan and the 161st month
-on 2026-12-01, published 12:51:20 UTC, the embed then 34,435 characters). Until 2026-12-01 the card said "160 monthly maps" on purpose: the record
+on 2026-12-01, published 12:51:20 UTC, the embed then 34,435 characters; the loop with Japan on
+2026-12-02, published 03:04:04 UTC, the embed then 34,498 characters). Until 2026-12-01 the card said "160 monthly maps" on purpose: the record
 then had no map for September 2025.
 
-Its loop (`et-v3`, since France went up) opens on the globe with ET over all land, comes down on
-France, goes across to the Korean Peninsula and into the Pyeongchang sample area at 30 m, in mean
-annual ET. The loop before it (`et-v2`) went from the globe straight to the peninsula. That shape
+Its loop (`et-v4`, since 2026-12-02 03:04:04 UTC; the lab head: "카드 영상에 일본 넣어") opens on the
+globe with ET over all land, comes down on France, goes across to Japan, slides over to the Korean
+Peninsula without leaving the map, and goes into the Pyeongchang sample area at 30 m, in mean annual
+ET (20.6 s). `et-v3` (from 2026-11-21) was the same without Japan; the loop before it (`et-v2`) went
+from the globe straight to the peninsula. The Carmel River area is not in the loop. That shape
 is the lab head's word of 2026-11-17: the first version showed only our own maps on the globe
 (the background layer switched off) and went into Anmyeon; "show the map with global ET laid on
 it first, and Pyeongchang for the 30 m part". The loop is drawn as this portal draws it, from the public copy
 of the tiles, so outside the Korean Peninsula its colours are the background layer — another
 product. The card names it on the picture in its first caption ("Global background: MODIS ET
-(MOD16A2GF)", shown while the globe is in view — three times in `et-v3` — and on the still
+(MOD16A2GF)", shown while the globe is in view — three times in `et-v4`, at 0, 5.2 and 19.6 s — and on the still
 picture). Keep that caption whenever the card is re-worded or the loop re-timed: it is the rule
 "the background is never passed off as ours" applied to a picture. A region's caption starts when
 the region fills the frame, not while the globe with the background is still most of the picture. **In pictures of this dataset the lab head wants the global ET on the
 globe, named — not the globe left bare.** The pictures and the scripts that make them are in the
-HDCA portal's repository (`embed/media/`, `embed/tools/` with a README; `cap_et_v3.py` draws this
-loop from a local preview of this portal on the public copy of both regions). **An old loop's
-files are not ours alone to remove**: the reel on the lab site's home page plays loops from that
-folder (`et-v2` until its own entry was changed), so ask the home-page session first.
+HDCA portal's repository (`embed/media/`, `embed/tools/` with a README; `cap_et_v4.py` draws this
+loop from a local preview of this portal on the public copy of the four regions, three processes
+in about seven minutes). **An old loop's files are not ours alone to remove**: the reel on the lab
+site's home page plays loops from that folder (`et-v3` and its own wide copy `et-wide-v2` until its
+entry is changed: the reel is the home-page session's block on the Home page), so ask the home-page
+session first.
 
 For a few hours the picture also carried a credit line at its top ("Background ET: MOD16A2GF
 (NASA) · Imagery © Esri, Maxar, Earthstar Geographics"), which kept the name on screen through
