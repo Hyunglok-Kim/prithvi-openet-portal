@@ -8,7 +8,8 @@ Science and Technology.
 **Live:** https://hyunglok-kim.github.io/prithvi-openet-portal/ — also embedded at
 https://hydroai.net/data#et.
 
-**Status: public preview.** The paper on this dataset is under review. Four regions have ready-made
+**Status: public preview.** The paper on this dataset is under review at Remote Sensing of
+Environment. Four regions have ready-made
 maps: the Korean Peninsula, France (the mainland and Corsica) and Japan, each April 2013 to August 2026
 (161 months), and the Carmel River area in California, one year (October 2024 to September 2025) made on
 request. The public site shows the Korean Peninsula, France and Japan down to about 120 m per pixel (a

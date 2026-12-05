@@ -27,5 +27,5 @@ window.PORTAL_CONFIG = {
   demandFirstMonth: "2013-04",
   demandLagMonths: 3,
   paperStatus: "under review",
-  notice: "The paper on this dataset is under review. The data will be released after the paper is accepted; what you see here is a preview.",
+  notice: "The paper on this dataset is under review at Remote Sensing of Environment. The data will be released after the paper is accepted; what you see here is a preview.",
 };
