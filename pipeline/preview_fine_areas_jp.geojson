@@ -1,0 +1,252 @@
+{
+ "type": "FeatureCollection",
+ "note": "Japan: areas that a reduced public copy of the tiles shows at the native 30 m (make_preview_copy.py --fine, with --src the region's folder). They are the eight Japanese flux-tower sites of the paper's tower network (the cv group of towers/sites_JP.csv): each ring is the 224 x 224 pixel (6.72 km) input chip around one site, on its UTM grid (zones 52N to 54N), converted to lon/lat. Fuji Hokuroku and Fujiyoshida, 1.2 km apart, are one area: the box of their two chips.",
+ "what": "around the paper's Japanese flux-tower sites",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "appi",
+    "name": "Appi",
+    "about": "beech forest in the mountains of northern Honshu"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       140.89709,
+       40.0316
+      ],
+      [
+       140.97586,
+       40.03165
+      ],
+      [
+       140.97588,
+       39.9711
+      ],
+      [
+       140.89718,
+       39.97106
+      ],
+      [
+       140.89709,
+       40.0316
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "fuji-hokuroku",
+    "name": "Fuji Hokuroku",
+    "about": "larch and pine forest at the northern foot of Mount Fuji"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       138.72429,
+       35.484
+      ],
+      [
+       138.80063,
+       35.48542
+      ],
+      [
+       138.80257,
+       35.41406
+      ],
+      [
+       138.7263,
+       35.41265
+      ],
+      [
+       138.72429,
+       35.484
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "sapporo",
+    "name": "Sapporo",
+    "about": "deciduous forest on the edge of Sapporo"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       141.34436,
+       43.01736
+      ],
+      [
+       141.42682,
+       43.01708
+      ],
+      [
+       141.4264,
+       42.95657
+      ],
+      [
+       141.34402,
+       42.95685
+      ],
+      [
+       141.34436,
+       43.01736
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "takayama",
+    "name": "Takayama",
+    "about": "deciduous forest in the mountains of central Honshu"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       137.38687,
+       36.17708
+      ],
+      [
+       137.46153,
+       36.17557
+      ],
+      [
+       137.45964,
+       36.11504
+      ],
+      [
+       137.38504,
+       36.11655
+      ],
+      [
+       137.38687,
+       36.17708
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "tomakomai",
+    "name": "Tomakomai",
+    "about": "grassland near Tomakomai, Hokkaido"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       141.4823,
+       42.76643
+      ],
+      [
+       141.56443,
+       42.76605
+      ],
+      [
+       141.56388,
+       42.70554
+      ],
+      [
+       141.48183,
+       42.70591
+      ],
+      [
+       141.4823,
+       42.76643
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "yamashiro",
+    "name": "Yamashiro",
+    "about": "secondary forest in the hills south of Kyoto"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       135.80447,
+       34.82084
+      ],
+      [
+       135.87795,
+       34.82033
+      ],
+      [
+       135.87731,
+       34.75974
+      ],
+      [
+       135.80388,
+       34.76025
+      ],
+      [
+       135.80447,
+       34.82084
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "yona",
+    "name": "Yona",
+    "about": "subtropical evergreen forest in northern Okinawa"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       128.17864,
+       26.78124
+      ],
+      [
+       128.24624,
+       26.78162
+      ],
+      [
+       128.24664,
+       26.72095
+      ],
+      [
+       128.17908,
+       26.72058
+      ],
+      [
+       128.17864,
+       26.78124
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

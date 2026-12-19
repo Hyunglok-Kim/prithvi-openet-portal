@@ -1,27 +1,31 @@
 # Prithvi-OpenET-Tower Data Portal — working notes
 
 Web portal for 30 m monthly evapotranspiration (ET) maps made with Prithvi-OpenET-Tower. It opens
-on the whole globe, which turns into place facing the regions that have ready-made maps (today the
-Korean Peninsula, France and Japan); the rest of the land carries a named background layer from another
+on the whole globe, which turns into place facing the regions that have ready-made maps (today six, from
+the Korean Peninsula to the Amazon basin); the rest of the land carries a named background layer from another
 global ET product. It zooms from a whole region down to the native 30 m, says at the top of the map
 when the view has gone past what is published at a place, shows on a small fixed world map where
 data exists, and takes requests for other regions.
 `README.md` is the short introduction; this file is the detail a maintainer (human or agent) needs
 before changing anything.
 
-**Status (November 2026): public preview.** The portal is live on GitHub Pages
+**Status (December 2026): public preview.** The portal is live on GitHub Pages
 (https://hyunglok-kim.github.io/prithvi-openet-portal/) and embedded on https://hydroai.net/data#et.
-Four regions have maps: the Korean Peninsula (since 2026-11-15), France, the mainland and Corsica
-(since 2026-11-21), Japan, its main islands and the islands around them (since 2026-12-01), each April
-2013 to August 2026, 161 months with none missing (September 2025 was added to the first two on
-2026-12-01), and the Carmel River area in California, made on request (since 2026-11-27). For the
-first three the public site reads a **reduced copy** of the browse tiles — zoom 3–10, about
-120 m, plus the native 30 m inside nineteen small areas around the paper's flux-tower sites (eight
-on the Korean Peninsula, eleven in France; Japan has none) — the Carmel River area is public whole, at 30 m (since
-2026-11-28, see "A region made on request") —
-from tile repositories on GitHub Pages (three for the Korean Peninsula, seven for France, four for Japan, one for the Carmel River area), because
-GitHub Pages cannot hold the full sets (17.6 GB, 49.8 GB and 25.8 GB) and because the full 30 m maps are
-released after the paper is accepted; the full sets are served only inside the lab. A line at
+Six regions have maps: the Korean Peninsula (since 2026-11-15), France, the mainland and Corsica
+(since 2026-11-21), Japan, its main islands and the islands around them (since 2026-12-01), and China,
+the mainland with Hong Kong and Macao (since 2026-12-19), each April 2013 to August 2026, 161 months with
+none missing (September 2025 was added to the first two on 2026-12-01); the Amazon basin, January 2022 to
+August 2026 (since 2026-12-19); and the Carmel River area in California, made on request (since
+2026-11-27). For all but the last the public site reads a **reduced copy** of the browse tiles — zoom
+3–10, about 120 m (China zoom 3–8, about 500 m, and the Amazon basin zoom 3–9, about 300 m: the lab
+head's choice of 2026-12-16, which keeps their copies at 4.2 and 2.9 GB) — plus the native 30 m inside
+39 small areas: around the paper's flux-tower sites (eight on the Korean Peninsula, eleven in France,
+seven in Japan, eight in China) and around five towers of the LBA experiment in the Amazon basin. The
+Carmel River area is public whole, at 30 m (since 2026-11-28, see "A region made on request"). The
+copies come from tile repositories on GitHub Pages (three for the Korean Peninsula, seven for France,
+four for Japan, six for China, four for the Amazon basin, one for the Carmel River area), because
+GitHub Pages cannot hold the full sets (17.6 GB, 49.8 GB and 25.8 GB for the first three) and because
+the full 30 m maps are released after the paper is accepted; the full sets are served only inside the lab. A line at
 the top of the page says so. The GeoTIFFs are not published. The
 request backend (`worker/`) is deployed and connected. Lab-internal operations (storage paths, how
 the lab hosts its own copy) are documented outside this repository.
@@ -164,6 +168,58 @@ Ogasawara and Daito islands are not (checked on the annual layer, 2026-12-01). T
 neighbours, so many tiles over the Korea Strait and the East Sea are put together from both (`getDN`, the first
 region's pixel first); no place has values in both.
 
+**Regions that come in pieces (China and the Amazon basin, added 2026-12-16).** The student's maps of these two
+are not one file a month. China's are one file per province (33: the 31 of the mainland, Hainan among them, and
+Hong Kong and Macao; no Taiwan), all on one Albers equal-area grid made for China (WGS84, centred on 0°N 105°E,
+standard parallels 25°N and 47°N; no EPSG code), whose box is 161,104 × 166,688 pixels (27 Gpx, some 10.7 Gpx of
+land). The Amazon basin's are one file per HLS tile (721 tiles of 109.8 km, each on the grid of its UTM zone, zones
+17 to 22), January 2022 to August 2026 (56 months; July and August added on 2026-12-18), computed only for the windows of each tile that touch the
+HydroBASINS Amazon basin. A region like that is built from its pieces (`PIECES=1` in its settings; "Building
+tiles"): each month is a list of files, and every chunk of the tile grid is warped from the pieces that hold data
+in it. **Do not read such a region through one mosaic VRT**: a VRT whose sources have no-data puts them together
+pixel by pixel over the whole of each source's box, and reading China's July 2022 once for its histogram had not
+finished after 40 minutes (the Amazon's, through warped VRTs of its six zones, no faster). The VRTs exist all the
+same (`src/<id>/et_30m/{YYYY}/<PREFIX>_ET30m_{YYYYMM}.vrt`, `make_mosaic_vrt.py`), because a person wants one file
+to open for a month and reads a window of it, which is quick; they are what the catalog lists and what the
+Download and Code tabs show for these regions (`source.mosaic`, `source.pieces`, a month's size being its pieces'
+together). The Amazon's VRT puts its zones on one equal-area grid (Albers, GRS80, centred at 12°S 54°W, standard
+parallels 2°S and 22°S) by nearest neighbour, changing no value.
+- **HLS tiles overlap**: each reaches about 9.8 km into its eastern and southern neighbours' 100 km MGRS squares,
+  and the squares at the edge of a UTM zone reach over into the next zone. Summed tile by tile, those pixels would be
+  counted twice in the statistics (53.3 M instead of 45.0 M valid pixels for four neighbouring tiles), so a piece
+  marked `own: "mgrs"` counts only the pixels of its own square that lie in its own zone (`own_mask` in
+  `build_tiles.py`). The warp takes all of every piece; where two overlap they hold the same maps.
+- **The climatology is made piece by piece** (`clim_pieces.py` runs `build_clim.py` on every province or HLS tile;
+  pieces never mix pixels, so the layers are the mosaic's), and the climatology layers are then tiled from the lists
+  of the pieces' layers, as a month is.
+- **Made from the files' 120 m overviews, with 30 m only around the sample areas.** China at zoom 12 everywhere
+  would be some 15 Gpx of tiles a month, and reading 30 m was what the NAS could not give: on 2026-12-16 a hundred
+  jobs reading 30 m pieces got about 30 MB/s out of it together, most of them waiting on I/O (one file read alone
+  runs at 170–250 MB/s), and that evening it answered with read and write errors that failed half the months
+  ("TIFFReadEncodedTile() failed", "Error fetching directory count"). The student's COGs carry AVERAGE overviews
+  (checked: the 2× and 4× overviews equal the block means of the 30 m pixels to the rounding, 0.05–0.1 mm/month),
+  and the 4× one is a contiguous sixteenth of each file. So these regions are built with `--ovr-level 1 --emit-max 10
+  --keep <the region's sample areas>`: zoom 3–10 from the 120 m overviews (warped bilinear onto the zoom-10 grid,
+  then the usual sums and counts below it), and zoom 11–12 only for the tiles that touch a sample area, warped from
+  the 30 m pieces near it. The statistics come from the overviews, each overview pixel counted as the sixteen 30 m
+  pixels it stands for (`stats_from` in the sidecar): the mean is the 30 m mean, the percentiles are those of 120 m
+  means (a little narrower). Their climatology is tiled from 120 m files (the pieces' climatology, made from the
+  overviews), so their settings pass `--count-res 30`: the size the pixels are counted at. Without it a climatology
+  pixel counted as one 120 m cell, and on 2026-12-19 the first catalogs said China's months covered 800–1600 % of
+  its land and the Amazon's annual layer 4.3 % (the sidecars of those 26 layers were corrected on the server by
+  multiplying their counts by 16; the tiles, means and percentiles were right). An overview pixel has a value when any of its sixteen has one, so at zoom 10 the
+  25 % cover rule acts on 120 m cells, not on 30 m pixels: gaps look a little smaller there than in the other
+  regions. Their climatology is made the same way (`clim_pieces.py --ovr-level 1 --keep`): the pieces' monthly
+  means from the overviews, and at 30 m from cuts of the pieces around the sample areas (`crops/`, `crop_clims/`;
+  `build_tiles.py --fine-pieces`). China's July 2022 took 5.4 minutes this way (the 30 m reading through a
+  mosaic had not finished one histogram in 40), the Amazon's 3.5. Their sets on the server go to zoom 10 everywhere
+  and to 12 in the sample areas; their catalogs still say `zoom.max` 12, and the public copy is made from them as
+  for any region. The lab's own copy of them is a reduced copy at zoom 10 (`make_preview_copy.py --max-zoom 10
+  --fine`), not the server set, whose catalog would send the lab page to zoom 12 where there is nothing.
+- **The Amazon basin's means are over 2022–2024**, the years of its record inside the training period
+  (`--clim-period 2022-01,2024-12`): `climSpan()` takes a period of several whole years as a mean, so the page says
+  "Annual mean, 2022–2024" there and "2016–2024" elsewhere.
+
 To add a region: build its tiles and catalog (`REGION=<id>`, "Building tiles"), rebuild the first
 catalog so that it lists the new one, re-make the background with one more `--hide` (it must not
 show under the new maps), re-make the coverage picture with one more `--region`, make and publish
@@ -218,7 +274,14 @@ easternmost region, the latitude unchanged, so the globe keeps its size (`faceRe
 Korean Peninsula and France that was 65.4°E, 30°N: Eurasia from end to end, each mark about 51°
 from the middle of the globe. With Japan (since 2026-12-01) it is 68.5°E, 30°N, the marks 49° (the Korean Peninsula), 53° (France) and
 54° (Japan) from the middle; the Carmel River area stays on the far side (see "A region made on
-request"). How the page gets there (`INTRO`, `runOpening()`) is the same kind of opening as
+request"). With China and the Amazon basin (2026-12-16) no face of the globe holds every region, so
+`faceRegions()` takes, of all the groups of regions whose middles lie within 150° of longitude, the one
+with the most regions (with as many, the larger land): France, China, the Korean Peninsula and Japan.
+Their middle is again 68.5°E (France's middle and Japan's are the ends), so the resting view did not
+move, and China lies inside it; the Amazon basin and the Carmel River area rest on the far side and are
+reached from their buttons, the "Go to" list and the coverage card. (The rule before, leaving out the
+smallest region until the rest fit in 150°, would have kept China and the Amazon basin, the two largest,
+and faced the middle of the Atlantic-and-Africa side between them.) How the page gets there (`INTRO`, `runOpening()`) is the same kind of opening as
 HDCA's — a sweep from 140° to the west, growing from about half size — which the lab head asked for
 on both portals ("more dynamic on entering from the data card"). One difference is deliberate:
 HDCA's globe keeps turning slowly afterwards, ours comes to rest, because it has somewhere to be —
@@ -496,8 +559,18 @@ python pipeline/make_preview_copy.py --src /path/to/out/fr --out /path/to/public
   the other. A region left without a `--link` is left out of the copy's list, so a public catalog
   never points at a catalog that is not there.
 - The Japanese copy (2026-12-01) is 2.53 GB in four folders, `prithvi-openet-tiles-jp-1` to `-4` (764, 763, 767 and 236 MB;
-  `--volume-mb 780` as for France; no sample areas, so no `.fine.pmtiles`). The Korean copy's catalog links it after France:
-  `--link fr=… --link jp=../prithvi-openet-tiles-jp-1/catalog.json --link carmel=…`.
+  `--volume-mb 780` as for France). Its seven sample areas (`preview_fine_areas_jp.geojson`, the paper's eight Japanese
+  tower sites, Fuji Hokuroku and Fujiyoshida 1.2 km apart in one) came on 2026-12-19: 173 `.fine.pmtiles`, 45.8 MB,
+  committed on top of the month archives, which came out byte for byte as published.
+- China (2026-12-19) is copied to zoom 8 (`--max-zoom 8 --volume-mb 780`): 4.16 GB in six folders,
+  `prithvi-openet-tiles-cn-1` to `-6`, with 63 MB of `.fine.pmtiles` for its eight sample areas
+  (`preview_fine_areas_cn.geojson`, eight of the paper's 22 Chinese tower sites, chosen to span the country's landscapes; the Sidaoqiao and Heihe mixed-forest towers, 1.2 km apart, share one).
+  At zoom 10 it would have been about 63 GB (393 MB a month), at zoom 9 about 18 GB. The Amazon basin is copied to
+  zoom 9: 2.91 GB in four folders, `-amazon-1` to `-4`, 11 MB of `.fine.pmtiles` for five areas around LBA towers
+  (`preview_fine_areas_amazon.geojson`; not towers of the paper). Inside an area a `.fine` tile above the copy's top
+  zoom holds the set's own pixels (zoom 9–10 from the 120 m overviews, 11–12 at 30 m); outside, the copy's top zoom
+  enlarged. The page words the finest level region by region ("110–520 m"). The Korean copy's catalog links them:
+  `--link fr=… --link jp=… --link cn=../prithvi-openet-tiles-cn-1/catalog.json --link amazon=../prithvi-openet-tiles-amazon-1/catalog.json --link carmel=…`.
 - **A month added to a region** (September 2025 to the Korean Peninsula and France, 2026-12-01): the copy
   is rebuilt into a fresh folder, and only the new month's archives (`.pmtiles`, `.fine.pmtiles`, `.json`),
   the catalog and the READMEs go into the repositories. The month lands in the last folder of its region
@@ -943,6 +1016,19 @@ Left:
   city's name. Hence `tagRoom` and `placeCities`.
 - **A note that stays up went stale.** It was drawn when its kind changed and not again, so after
   a long move at one zoom it still offered the three areas nearest to where it had come up.
+- **The CPU server's root disk fills up, and a job that needs /tmp then fails.** Others' files keep `/` at
+  100 % (100–200 MB free on 2026-12-18/19). The PMTiles writer keeps every tile of an archive in a Python
+  temporary file until `finalize`, and the here-string in `tile_jobs` needs one too: on 2026-12-18, 44 tile jobs
+  of China and the Amazon basin died with "No space left on device", and the run's own status lines never
+  reached its log. `run_layers.sh` now sets `TMPDIR` and `CPL_TMPDIR` to `$ROOT/tmp` on the NAS; a driver
+  script of its own should do the same, and append its status lines one at a time (`echo … >> log`).
+- **The NAS fails a read now and then under load** ("TIFFReadEncodedTile() failed", "IReadBlock failed"), and
+  the same file reads whole a moment later (checked block by block). `build_tiles.py` tries a failed read or
+  warp again after ten seconds (`again()`, up to four times); before that, one such read lost a whole month or
+  climatology layer and the driver had to run the job again.
+- **Other regions are listed in folder order unless told otherwise.** With `amazon/` and `cn/` beside `fr/`
+  the page would have named "the Korean Peninsula, the Amazon basin, China, France, Japan". The first region's
+  catalog takes `--order fr,jp,cn,amazon` (in `local.env`'s `CATALOG_ARGS`): the order they were added.
 
 ## Not done yet
 

@@ -1,0 +1,287 @@
+{
+ "type": "FeatureCollection",
+ "note": "China: areas that a reduced public copy of the tiles shows at the native 30 m. Eight of the paper's 22 Chinese flux-tower sites, chosen to span the country's landscapes (added 2026-12-16; the lab head left the choice to us). Each ring is a 224 x 224 pixel (6.72 km) chip around the site on the UTM grid of its zone, as the paper's input chips are; Sidaoqiao is the box of two chips, the Sidaoqiao and Heihe mixed-forest towers 1.2 km apart. Coordinates from the paper's tower list.",
+ "what": "around the paper's Chinese flux-tower sites",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "dangxiong",
+    "name": "Dangxiong",
+    "about": "alpine meadow on the Tibetan Plateau"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       91.03049,
+       30.5276
+      ],
+      [
+       91.1005,
+       30.52864
+      ],
+      [
+       91.10168,
+       30.46803
+      ],
+      [
+       91.03171,
+       30.46699
+      ],
+      [
+       91.03049,
+       30.5276
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "ailaoshan",
+    "name": "Ailaoshan",
+    "about": "subtropical evergreen forest in Yunnan"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.9964,
+       24.569
+      ],
+      [
+       101.06272,
+       24.56811
+      ],
+      [
+       101.06173,
+       24.50745
+      ],
+      [
+       100.99544,
+       24.50834
+      ],
+      [
+       100.9964,
+       24.569
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "danzhou",
+    "name": "Danzhou",
+    "about": "rubber plantations on Hainan"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.4425,
+       19.5763
+      ],
+      [
+       109.50655,
+       19.57684
+      ],
+      [
+       109.50711,
+       19.51613
+      ],
+      [
+       109.44308,
+       19.51559
+      ],
+      [
+       109.4425,
+       19.5763
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "luancheng",
+    "name": "Luancheng",
+    "about": "wheat and maize on the North China Plain"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       114.65369,
+       37.91905
+      ],
+      [
+       114.73009,
+       37.92055
+      ],
+      [
+       114.73195,
+       37.86003
+      ],
+      [
+       114.65561,
+       37.85854
+      ],
+      [
+       114.65369,
+       37.91905
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "beijing-olympic",
+    "name": "Beijing Olympic Forest Park",
+    "about": "a forest park in the city of Beijing"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       116.35151,
+       40.05632
+      ],
+      [
+       116.43029,
+       40.05674
+      ],
+      [
+       116.4308,
+       39.99619
+      ],
+      [
+       116.35208,
+       39.99578
+      ],
+      [
+       116.35151,
+       40.05632
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "daman",
+    "name": "Daman",
+    "about": "irrigated maize in the Zhangye oasis of the Heihe basin"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.33388,
+       38.88626
+      ],
+      [
+       100.41134,
+       38.88535
+      ],
+      [
+       100.41014,
+       38.82481
+      ],
+      [
+       100.33275,
+       38.82572
+      ],
+      [
+       100.33388,
+       38.88626
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "xilinhot",
+    "name": "Xilinhot",
+    "about": "steppe grassland in Inner Mongolia"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       116.62926,
+       43.58457
+      ],
+      [
+       116.7125,
+       43.58481
+      ],
+      [
+       116.71279,
+       43.5243
+      ],
+      [
+       116.62964,
+       43.52406
+      ],
+      [
+       116.62926,
+       43.58457
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "sidaoqiao",
+    "name": "Sidaoqiao",
+    "about": "desert riparian forest in the Ejina oasis, lower Heihe"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       101.09417,
+       42.03235
+      ],
+      [
+       101.17891,
+       42.03078
+      ],
+      [
+       101.17647,
+       41.95922
+      ],
+      [
+       101.09182,
+       41.9608
+      ],
+      [
+       101.09417,
+       42.03235
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

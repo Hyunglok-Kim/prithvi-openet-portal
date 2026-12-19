@@ -149,6 +149,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out-dir", required=True, help="the region's folder: holds monthly/, clim/ and the result")
     ap.add_argument("--src-root", required=True, help="dataset root with et_30m/ and SHA256SUMS")
+    ap.add_argument("--order", default="", help="ids of the other regions in the order the page names them (fr,jp,cn,amazon); "
+                    "regions left out follow by folder name, regions made on request come last")
     ap.add_argument("--version", default="", help="name of this data version (default: the existing catalog's, else today's date)")
     ap.add_argument("--catalog-id", default="prithvi-openet-tower-korea")
     ap.add_argument("--region-id", default="kp", help="short id of the region; also its folder inside the tile set")
@@ -160,6 +162,9 @@ def main():
                          "when that is not the training period (a region with one year of maps, say)")
     ap.add_argument("--region-kind", default="", help="'request' for a region made on someone's request")
     ap.add_argument("--mask-zoom", type=int, default=6, help="zoom of the coverage mask's cells (6 is about 2 km); -1 for none")
+    ap.add_argument("--pieces", default="",
+                    help="for a region whose months are mosaics of pieces (make_mosaic_vrt.py): what a piece is, in a few "
+                         "words ('one per province', 'one per HLS tile'); the catalog's source block says so")
     ap.add_argument("--bounds", choices=("grid", "mask"), default="grid",
                     help="the region's box: that of its grid (the default), or that of the mask, i.e. of where its maps have "
                          "values. For a grid whose box takes in much more than the land (Japan's reaches four degrees west "
@@ -199,16 +204,23 @@ def main():
         return d
 
     months = []
-    tifs = sorted(glob.glob(os.path.join(a.src_root, "et_30m", "*", "*.tif")))
+    tifs = sorted(glob.glob(os.path.join(a.src_root, "et_30m", "*", "*.tif")) +
+                  glob.glob(os.path.join(a.src_root, "et_30m", "*", "*.vrt")))
+    # a month made of pieces (a VRT mosaic) is as large as its pieces together
+    pj = os.path.join(a.src_root, "pieces.json")
+    pieces = json.load(open(pj)) if os.path.exists(pj) else {}
     for p in tifs:
-        m = re.search(r"_(\d{4})(\d{2})\.tif$", p)
+        m = re.search(r"_(\d{4})(\d{2})\.(tif|vrt)$", p)
         if not m:
             continue
         ym = f"{m.group(1)}-{m.group(2)}"
         rel = os.path.relpath(p, a.src_root)
-        rec = {"ym": ym, "cog": rel, "cog_bytes": os.path.getsize(p), "sha256": sha.get(rel, ""),
+        pc = pieces.get(m.group(1) + m.group(2)) if m.group(3) == "vrt" else None
+        rec = {"ym": ym, "cog": rel, "cog_bytes": pc["bytes"] if pc else os.path.getsize(p), "sha256": sha.get(rel, ""),
                "period": "train" if TRAIN[0] <= ym <= TRAIN[1] else "extrapolated",
                "sensors": "L30+S30" if ym >= S30_FROM else "L30"}
+        if pc:
+            rec["pieces"] = pc["n"]
         s = layers.get("et_" + ym.replace("-", ""))
         if s:
             rec["tiles"] = pick(s)
@@ -233,6 +245,10 @@ def main():
     source = (source_grid(tifs[0]) if tifs else None) or {"grid": ""}
     nb = source.pop("bands", None) or 2
     source.update({"format": f"COG, uint16, {nb} bands, scale 0.1", "total_bytes": sum(r["cog_bytes"] for r in months)})
+    if tifs and tifs[0].endswith(".vrt"):
+        # the months are mosaics: the grid above is the mosaic's; the files are the pieces
+        source.update({"mosaic": True, "pieces": a.pieces,
+                       "format": f"one VRT mosaic a month over Cloud-Optimized GeoTIFFs ({a.pieces}), uint16, scale 0.1"})
     any_layer = next(iter(layers.values()))
     cat = {
         "id": a.catalog_id,
@@ -274,7 +290,11 @@ def main():
                      "catalog": os.path.relpath(p, a.out_dir),
                      "request": (sub.get("region") or {}).get("kind") == "request"})
     # regions made on request come after the others, so that buttons and lists name the large regions first
-    subs = [{"id": s_["id"], "catalog": s_["catalog"]} for s_ in sorted(subs, key=lambda s_: s_["request"])]
+    # and the others in the order given (the order they were added), so that the page does not read "Amazon basin,
+    # China, France" because of how folders sort
+    order = [r for r in a.order.split(",") if r]
+    rank = lambda s_: (s_["request"], order.index(s_["id"]) if s_["id"] in order else len(order))
+    subs = [{"id": s_["id"], "catalog": s_["catalog"]} for s_ in sorted(subs, key=rank)]
     if subs:
         cat["regions"] = subs
     # a background layer for the rest of the globe, if make_background.py has made one

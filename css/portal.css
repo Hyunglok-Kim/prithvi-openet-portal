@@ -246,6 +246,9 @@ html.entered .side .card:nth-of-type(3) { animation-delay: .39s; }
 .regionbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 36px; margin-bottom: -2px; }
 .regionbar[hidden] { display: none; }
 .regionbar .mini-h { margin: 0; }
+/* Six regions (2026-12-19) are wider than the column on a laptop and than a phone: the choice wraps onto a second
+   line rather than running out of the page, and its corners round less so that two lines still look like one group. */
+#regionSeg { display: flex; flex-wrap: wrap; max-width: 100%; border-radius: 16px; row-gap: 2px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 16px; }
 .card h2 { font: 600 19px/1.25 var(--font-display); }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }

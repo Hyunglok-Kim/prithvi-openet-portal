@@ -61,13 +61,19 @@ const TILE = 256;
    before, so the globe keeps its size (faceRegions, once the catalogs are read). */
 const GLOBE = { center: [127.6, 30], zoom: 1.55, sizedAt: 18 };
 function faceRegions() {
-  /* The middle of the regions that one face of the globe can hold. A small region far from the rest (one made on
-     request on another continent) does not turn the globe away from the large ones: the smallest is left out until
-     the others lie within 150° of longitude. It is reached from its button, the "Go to" list and the coverage card. */
+  /* The middle of the regions that one face of the globe can hold: of every group of regions whose middles lie within
+     150° of longitude, the one with the most regions (with as many, the larger land). Regions on the far side (the
+     Amazon basin and the Carmel River area, against Eurasia's four) are reached from their buttons, the "Go to" list
+     and the coverage card. With France, China, the Korean Peninsula and Japan the globe rests at about 68°E, where it
+     rested with three; China lies inside that view. */
   const area = (R) => (R.bounds[2] - R.bounds[0]) * (R.bounds[3] - R.bounds[1]);
-  const spread = (a) => Math.max(...a.map(midLon)) - Math.min(...a.map(midLon));
-  let face = REG.slice();
-  while (face.length > 2 && spread(face) > 150) face = face.filter((R) => R !== face.reduce((a, b) => (area(b) < area(a) ? b : a)));
+  const sorted = REG.slice().sort((a, b) => midLon(a) - midLon(b));
+  let face = [];
+  for (const R of sorted) {
+    const g = sorted.filter((S) => midLon(S) >= midLon(R) && midLon(S) - midLon(R) <= 150);
+    const land = (a) => a.reduce((s, S) => s + area(S), 0);
+    if (g.length > face.length || (g.length === face.length && land(g) > land(face))) face = g;
+  }
   if (face.length < 2) return;
   const lons = face.map(midLon);
   GLOBE.center = [Math.round((Math.min(...lons) + Math.max(...lons)) / 2 * 10) / 10, GLOBE.center[1]];
@@ -127,6 +133,16 @@ const CITIES = {
     ["Hiroshima", 132.4553, 34.3853], ["Kyoto", 135.7681, 35.0116], ["Niigata", 139.0364, 37.9162],
     ["Kanazawa", 136.6562, 36.5613], ["Kagoshima", 130.5581, 31.5966], ["Naha", 127.6809, 26.2124],
     ["Aomori", 140.74, 40.8244], ["Kochi", 133.5311, 33.5597], ["Kushiro", 144.3815, 42.9849]],
+  cn: [["Beijing", 116.4074, 39.9042], ["Shanghai", 121.4737, 31.2304], ["Guangzhou", 113.2644, 23.1291],
+    ["Chengdu", 104.0665, 30.5723], ["Wuhan", 114.3054, 30.5931], ["Xi'an", 108.9398, 34.3416],
+    ["Harbin", 126.535, 45.8038], ["Shenyang", 123.4315, 41.8057], ["Zhengzhou", 113.6254, 34.7466],
+    ["Kunming", 102.8329, 24.8801], ["Lanzhou", 103.8343, 36.0611], ["Urumqi", 87.6168, 43.8256],
+    ["Lhasa", 91.1409, 29.6456], ["Hohhot", 111.7519, 40.8414], ["Haikou", 110.3312, 20.0311]],
+  amazon: [["Manaus", -60.0217, -3.119], ["Belém", -48.5044, -1.4558], ["Santarém", -54.7083, -2.4431],
+    ["Porto Velho", -63.9004, -8.7612], ["Rio Branco", -67.8076, -9.9754], ["Iquitos", -73.2538, -3.7437],
+    ["Leticia", -69.9406, -4.2153], ["Cuiabá", -56.0974, -15.601], ["Sinop", -55.5092, -11.8642],
+    ["Macapá", -51.0694, 0.0349], ["Pucallpa", -74.5539, -8.3791], ["Cusco", -71.9675, -13.5319],
+    ["Trinidad", -64.9006, -14.8333], ["Boa Vista", -60.6758, 2.8235], ["Altamira", -52.2111, -3.2033]],
   carmel: [["San Jose", -121.8863, 37.3382], ["Salinas", -121.6555, 36.6777], ["Monterey", -121.8947, 36.6002],
     ["Carmel Valley", -121.7319, 36.4797], ["Watsonville", -121.7569, 36.9102], ["Gilroy", -121.5683, 37.0058],
     ["Morgan Hill", -121.6544, 37.1305], ["Hollister", -121.4016, 36.8525], ["Big Sur", -121.8081, 36.2704]],
@@ -136,6 +152,8 @@ const EXAMPLES = {
   kp: { box: [127.15, 38.10, 127.45, 38.30], boxName: "the Cheorwon plain", point: [127.28, 38.20] },
   fr: { box: [1.45, 48.05, 1.80, 48.30], boxName: "the Beauce plain", point: [1.63, 48.20] },
   jp: { box: [138.90, 37.65, 139.20, 37.85], boxName: "the Echigo plain", point: [139.05, 37.75] },
+  cn: { box: [114.55, 37.80, 114.85, 38.00], boxName: "the North China Plain near Shijiazhuang", point: [114.69, 37.89] },
+  amazon: { box: [-62.10, -10.85, -61.80, -10.65], boxName: "the pastures and forest of central Rondônia", point: [-61.93, -10.75] },
   carmel: { box: [-121.80, 36.44, -121.62, 36.54], boxName: "the Carmel Valley", point: [-121.73, 36.48] },
 };
 
@@ -525,6 +543,10 @@ const TRAIN_YEARS = () => `${CAT.record.train[0].slice(0, 4)}–${CAT.record.tra
 function climSpan(R) {
   const c = R.record.clim;
   if (!c) return { mean: true, words: `${R.record.train[0].slice(0, 4)}–${R.record.train[1].slice(0, 4)}`, yearOf: () => null };
+  /* Several whole years (the Amazon basin's maps start in 2022, so its means are over the training years it has,
+     2022–2024): a mean like any other region's, over those years. */
+  if (c[0].endsWith("-01") && c[1].endsWith("-12") && c[1].slice(0, 4) > c[0].slice(0, 4))
+    return { mean: true, words: `${c[0].slice(0, 4)}–${c[1].slice(0, 4)}`, yearOf: () => null };
   const short = (ym) => `${MON[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
   return { mean: false, words: `${short(c[0])} – ${short(c[1])}`,
            yearOf: (m) => { for (let y = +c[0].slice(0, 4); y <= +c[1].slice(0, 4); y++) { const ym = `${y}-${String(m).padStart(2, "0")}`; if (ym >= c[0] && ym <= c[1]) return y; } return null; } };
@@ -1580,7 +1602,10 @@ function renderDownload() {
     notice.append(el("b", {}, "Public download links are not open yet. "), "They will be added here after the paper is accepted.");
     if (nas) notice.append(el("br"), "Lab members: the files are on the lab storage under ", el("code", {}, nas + "/et_30m/"), ".");
   }
-  $("#dlLead").textContent = `One Cloud-Optimized GeoTIFF per month${REG.length > 1 ? " and region" : ""}. Each file holds the whole of ${R.the} at 30 m and can be read in part over HTTP, so you rarely need the full archive.`;
+  const src = R.cat.source || {};
+  $("#dlLead").textContent = src.mosaic
+    ? `The maps of ${R.the} come in pieces, Cloud-Optimized GeoTIFFs ${src.pieces || "of parts of the region"}; each month listed here is one mosaic of its pieces (a GDAL virtual raster, VRT), which reads like a single file of the whole of ${R.the} at 30 m. Sizes are those of the pieces together.`
+    : `One Cloud-Optimized GeoTIFF per month${REG.length > 1 ? " and region" : ""}. Each file holds the whole of ${R.the} at 30 m and can be read in part over HTTP, so you rarely need the full archive.`;
   const grid = gridWords(R);
   if (grid) $("#dlGrid").textContent = grid;
   const years = [...new Set(R.months.map((m) => m.ym.slice(0, 4)))], sel = $("#dlYear");
@@ -1608,15 +1633,19 @@ function renderDownload() {
 /* The examples of the Code tab are written for one region: the one in focus, which its own list can change. */
 function renderCode() {
   const R = FOCUS, base = cogOf(R) || nasOf(R) || "https://<address announced at publication>";
-  const stem = R.months[0].cog.split("/").pop().replace(/\d{6}\.tif$/, "");      // how the region's files are named: "KP_ET30m_"
+  const stem = R.months[0].cog.split("/").pop().replace(/\d{6}\.(tif|vrt)$/, "");      // how the region's files are named: "KP_ET30m_"
+  const ext = R.months[0].cog.endsWith(".vrt") ? "vrt" : "tif";      // a month made of pieces is read through its mosaic (a VRT)
   const ex = EXAMPLES[R.id] || { box: [midLon(R) - 0.15, midLat(R) - 0.1, midLon(R) + 0.15, midLat(R) + 0.1], boxName: `in ${R.the}`, point: [midLon(R), midLat(R)] };
   const two = (v) => v.toFixed(2), epsg = epsgOf(R);
+  const has = (ym) => R.months.some((m) => m.ym === ym);
+  const july = has("2021-07") ? "2021-07" : (R.months.find((m) => m.ym.endsWith("-07")) || R.months[0]).ym;
+  const sp = climSpan(R), yrs = sp.mean ? sp.words.split("–").map(Number) : [2016, 2024];
   $("#codePy").textContent =
 `import rasterio
 from rasterio.warp import transform_bounds
 from rasterio.windows import from_bounds
 
-src_path = "${base}/et_30m/2021/${stem}202107.tif"        # July 2021
+src_path = "${base}/et_30m/${july.slice(0, 4)}/${stem}${july.replace("-", "")}.${ext}"        # ${ymLabel(july)}
 west, south, east, north = ${ex.box.map(two).join(", ")}      # lon/lat box: ${ex.boxName}
 
 with rasterio.open(src_path) as src:
@@ -1631,11 +1660,11 @@ from rasterio.warp import transform
 
 base = "${base}/et_30m"
 lon, lat = ${ex.point.map(two).join(", ")}
-months = [f"{y}{m:02d}" for y in range(2016, 2025) for m in range(1, 13)]
+months = [f"{y}{m:02d}" for y in range(${yrs[0]}, ${yrs[1] + 1}) for m in range(1, 13)]
 
 xy, series = None, {}
 for ym in months:
-    with rasterio.open(f"{base}/{ym[:4]}/${stem}{ym}.tif") as src:
+    with rasterio.open(f"{base}/{ym[:4]}/${stem}{ym}.${ext}") as src:
         if xy is None:                                        # the grid is ${epsg ? `EPSG:${epsg}` : "a projected one"}, not lon/lat
             xs, ys = transform("EPSG:4326", src.crs, [lon], [lat])
             xy = (xs[0], ys[0])
@@ -1837,7 +1866,9 @@ function applyPreviewWording() {
     " The 30 m maps themselves are the GeoTIFFs.";
   $("#rcHead").textContent = "Full record at this spot";
   const at30 = [...(n ? [`inside ${numWord(n)} small area${n > 1 ? "s" : ""}`] : []), ...(full.length ? [`in all of ${fullW}`] : [])];
-  $("#tilesZoom").textContent = `zoom ${low[0].zoom.min}–${low[0].zoom.max} on this public copy, about ${fine} per pixel at best` +
+  /* the regions' copies may stop at different zooms (China's at 8, the Amazon basin's at 9, the others' at 10) */
+  const tops = [...new Set(low.map((R) => R.zoom.max))].sort((p, q) => p - q);
+  $("#tilesZoom").textContent = `zoom ${low[0].zoom.min}–${tops.length > 1 ? `${tops[0]} to ${tops[tops.length - 1]}, by region,` : tops[0]} on this public copy, about ${fine} per pixel at best` +
     (at30.length ? `, plus zoom ${nativeZoom(low[0])} (30 m) ${at30.join(" and ")}` : "") + `; the full set goes to zoom ${nativeZoom(low[0])}, 30 m`;
   renderPreviewBadge();
   const li = $("#abPreview");

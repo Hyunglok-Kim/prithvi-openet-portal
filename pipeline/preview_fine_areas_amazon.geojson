@@ -1,0 +1,182 @@
+{
+ "type": "FeatureCollection",
+ "note": "Amazon basin: areas that a reduced public copy of the tiles shows at the native 30 m. The paper has no South American towers; these are five flux-tower sites of the Large-Scale Biosphere-Atmosphere Experiment in Amazonia (LBA), chosen to show forest, pasture and the agricultural frontier (added 2026-12-16; the lab head left the choice to us). Each ring is a 224 x 224 pixel (6.72 km) chip around the tower on the UTM grid of its zone. No tower data are used or shown.",
+ "what": "around flux-tower sites of the LBA experiment",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "manaus-k34",
+    "name": "Manaus K34",
+    "about": "terra firme rainforest north of Manaus"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -60.23963,
+       -2.5788
+      ],
+      [
+       -60.17925,
+       -2.57867
+      ],
+      [
+       -60.17912,
+       -2.63939
+      ],
+      [
+       -60.2395,
+       -2.63953
+      ],
+      [
+       -60.23963,
+       -2.5788
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "santarem-km67",
+    "name": "Santarém km 67",
+    "about": "rainforest of the Tapajós National Forest"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -54.98936,
+       -2.82624
+      ],
+      [
+       -54.92893,
+       -2.82613
+      ],
+      [
+       -54.92882,
+       -2.88689
+      ],
+      [
+       -54.98925,
+       -2.887
+      ],
+      [
+       -54.98936,
+       -2.82624
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "reserva-jaru",
+    "name": "Reserva Jaru",
+    "about": "rainforest in Rondônia"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -61.9618,
+       -10.05271
+      ],
+      [
+       -61.90048,
+       -10.05251
+      ],
+      [
+       -61.90027,
+       -10.11328
+      ],
+      [
+       -61.9616,
+       -10.11348
+      ],
+      [
+       -61.9618,
+       -10.05271
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "nossa-senhora",
+    "name": "Fazenda Nossa Senhora",
+    "about": "cattle pasture cleared from the forest, Rondônia"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -62.38808,
+       -10.73125
+      ],
+      [
+       -62.32662,
+       -10.73112
+      ],
+      [
+       -62.32649,
+       -10.79189
+      ],
+      [
+       -62.38795,
+       -10.79202
+      ],
+      [
+       -62.38808,
+       -10.73125
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "sinop",
+    "name": "Sinop",
+    "about": "transitional forest near the soybean fields of Mato Grosso"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -55.35577,
+       -11.38195
+      ],
+      [
+       -55.2942,
+       -11.38159
+      ],
+      [
+       -55.29384,
+       -11.44234
+      ],
+      [
+       -55.35542,
+       -11.44269
+      ],
+      [
+       -55.35577,
+       -11.38195
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -21,7 +21,17 @@ import numpy as np
 from osgeo import gdal
 
 NODATA = 65535
+OVR_LEVEL = -1                   # --ovr-level: read the monthly maps' overview of this level (set before the workers fork)
 GTIFF_OPTS = ["TILED=YES", "BLOCKXSIZE=512", "BLOCKYSIZE=512", "COMPRESS=ZSTD", "PREDICTOR=2", "BIGTIFF=IF_SAFER"]
+
+
+def open_map(path):
+    """A monthly map, at full resolution or, with --ovr-level, at one of its overviews (AVERAGE in the student's COGs)."""
+    ds = gdal.Open(path)
+    if OVR_LEVEL < 0 or OVR_LEVEL >= ds.GetRasterBand(1).GetOverviewCount():
+        return ds                # a small map without that overview (Macao's) is read whole
+    ds = None
+    return gdal.OpenEx(path, gdal.OF_RASTER, open_options=[f"OVERVIEW_LEVEL={OVR_LEVEL}"])
 
 
 def log(msg):
@@ -70,7 +80,7 @@ def month_clim_rows(job):
     paths = [(y, os.path.join(src_dir, str(y), f"{prefix}{y}{m:02d}.tif")) for y in years]
     paths = [(y, p) for y, p in paths if os.path.exists(p)]
     used = [y for y, _ in paths]
-    srcs = [gdal.Open(p) for _, p in paths]
+    srcs = [open_map(p) for _, p in paths]
     w, h = srcs[0].RasterXSize, srcs[0].RasterYSize
     ref = {"gt": srcs[0].GetGeoTransform(), "prj": srcs[0].GetProjection()}
     o_mean = create_tif(os.path.join(out_dir, f"clim_{m:02d}.tif"), ref, w, h, NODATA, gdal.GDT_UInt16)
@@ -171,7 +181,7 @@ def month_clim(job):
         p = os.path.join(src_dir, str(y), f"{prefix}{y}{m:02d}.tif")
         if not os.path.exists(p):
             continue
-        ds = gdal.Open(p)
+        ds = open_map(p)
         a = ds.GetRasterBand(1).ReadAsArray()
         if s is None:
             s = np.zeros(a.shape, np.uint32)
@@ -206,7 +216,10 @@ def main():
     ap.add_argument("--prefix", default="KP_ET30m_")
     ap.add_argument("--procs", type=int, default=12)
     ap.add_argument("--rows", type=int, default=0, help="work through the grid this many rows at a time (0: all at once)")
+    ap.add_argument("--ovr-level", type=int, default=-1, help="read this overview of the monthly maps (0 = half resolution)")
     a = ap.parse_args()
+    global OVR_LEVEL
+    OVR_LEVEL = a.ovr_level
     y0, y1 = map(int, a.years.split("-"))
     years = list(range(y0, y1 + 1))
     os.makedirs(a.out_dir, exist_ok=True)

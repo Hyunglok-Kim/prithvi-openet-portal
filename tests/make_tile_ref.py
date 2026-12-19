@@ -40,11 +40,19 @@ TILES = [("clim/KP_ET_clim_annual.pmtiles", 8, 218, 99),       # mid-zoom, centr
          # a region with one year of maps, made on request (left out when the set has none)
          ("carmel/clim/CARMEL_ET_clim_annual.pmtiles", 8, 41, 99),   # mid-zoom, the middle of the Carmel River box
          ("carmel/monthly/CARMEL_ET_202507.pmtiles", 10, 165, 400),  # zoom 10, the Carmel Valley
-         ("carmel/monthly/CARMEL_ET_202507.pmtiles", 12, 662, 1601)] # native zoom, the Carmel Valley: its public copy is the whole set
+         ("carmel/monthly/CARMEL_ET_202507.pmtiles", 12, 662, 1601), # native zoom, the Carmel Valley: its public copy is the whole set
+         # China and the Amazon basin, made from pieces (a province, an HLS tile) without a mosaic (left out when absent)
+         ("cn/clim/CN_ET_clim_annual.pmtiles", 8, 209, 105),         # mid-zoom, the middle Yangtze round Wuhan
+         ("cn/monthly/CN_ET_202107.pmtiles", 8, 209, 98),            # the finest level of China's reduced copy (zoom 8), the North China Plain
+         ("amazon/clim/AM_ET_clim_annual.pmtiles", 8, 85, 130),      # mid-zoom, round Manaus: several HLS tiles in one tile
+         ("amazon/monthly/AM_ET_202307.pmtiles", 9, 167, 271)]       # the finest level of the Amazon basin's reduced copy (zoom 9), Rondônia
 WINDOWS = [("clim/KP_ET_clim_annual.pmtiles", 12, 127.24966, 38.20140),     # the middle of the Cheorwon area
            ("monthly/KP_ET_202107.pmtiles", 12, 126.35914, 36.50566),       # the middle of the Anmyeon area
            ("fr/clim/FR_ET_clim_annual.pmtiles", 12, 1.95172, 48.84432),    # France: the middle of the Grignon area
-           ("fr/monthly/FR_ET_202107.pmtiles", 12, 3.59589, 43.74136)]      # the middle of the Puéchabon area
+           ("fr/monthly/FR_ET_202107.pmtiles", 12, 3.59589, 43.74136),      # the middle of the Puéchabon area
+           ("jp/clim/JP_ET_clim_annual.pmtiles", 12, 137.42326, 36.14606),  # Japan: the middle of the Takayama area
+           ("cn/clim/CN_ET_clim_annual.pmtiles", 12, 114.69282, 37.88954),  # China: the middle of the Luancheng area
+           ("amazon/monthly/AM_ET_202307.pmtiles", 12, -62.35729, -10.76157)]  # the Amazon basin: Fazenda Nossa Senhora
 WIN = 32                                                       # window size, px (about 1 km: well inside a 6.7 km area)
 
 

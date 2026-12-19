@@ -146,8 +146,12 @@ with sync_playwright() as pw:
     preview = zm["max"] < zm.get("native", zm["max"])
     regions = page.evaluate("""window.__portal.regions.map((r) => ({id: r.id, name: r.name, short: r.short, the: r.the, bounds: r.bounds, max: r.zoom.max,
         preview: r.zoom.max < (r.zoom.native || r.zoom.max), fine: r.fine.length, mask: !!r.mask, built: r.months.filter((m) => m.tiles).length,
-        stem: r.months[0].cog.split('/').pop().replace(/\\d{6}\\.tif$/, ''), epsg: (r.cat.source || {}).epsg || null}))""")
+        stem: r.months[0].cog.split('/').pop().replace(/\\d{6}\\.(tif|vrt)$/, ''), epsg: (r.cat.source || {}).epsg || null}))""")
     many = len(regions) > 1
+    # every month's share of land observed is a share: on 2026-12-19 China's months said 800-1600 % (a climatology
+    # counted in 120 m cells against months counted in 30 m pixels); the regions' own months reach 100.5 % at most
+    cov = page.evaluate("window.__portal.regions.map((r) => [r.name, Math.max(...r.months.filter((m) => m.tiles).map((m) => m.tiles.cover))])")
+    check(all(0.3 < c <= 1.1 for _, c in cov), "every region's months observe at most all of its land: " + ", ".join(f"{n} {c * 100:.1f} %" for n, c in cov))
     bg = page.evaluate("window.__portal.bg && {name: window.__portal.bg.name, km: window.__portal.bg.cell_km, layers: Object.keys(window.__portal.bg.layers)}")
     fine = page.evaluate("window.__portal.fine.map((a) => ({id: a.id, name: a.name, center: a.center, region: a.region.id, tagZoom: a.tagZoom}))")
     fine0 = [f for f in fine if f["region"] == regions[0]["id"]]      # the first region's own
@@ -174,7 +178,7 @@ with sync_playwright() as pw:
     if bg:
         lg = page.evaluate("(() => { const n = document.querySelector('#lgBg'); return {shown: !n.hidden, text: n.textContent}; })()")
         check(lg["shown"] and bg["name"] in lg["text"] and "not this model" in lg["text"], f"legend names the background: {lg['text']}")
-        page.mouse.move(*xy(105, 30))                              # central China, on the opening globe
+        page.mouse.move(*xy(78.5, 22.5))                           # central India, on the opening globe (China has maps since 2026-12-19)
         page.wait_for_timeout(400)
         ro = page.inner_text("#roVal")
         check(ro.startswith(bg["name"] + ":") and "mm/year" in ro, f"a value read outside our maps carries the product's name: '{ro}'")
@@ -426,12 +430,17 @@ with sync_playwright() as pw:
     page.screenshot(path=str(shots / "06_native_or_finest.png"))
 
     # chart hover tooltip and the table twin
+    if page.locator("#chart svg").count():          # in view first: with six regions the choice above the cards takes two lines
+        page.evaluate("document.querySelector('#chart svg').scrollIntoView({block: 'center'})")
+        page.wait_for_timeout(300)
     sv = page.locator("#chart svg").bounding_box()
     if sv:
         page.mouse.move(sv["x"] + sv["width"] * 0.55, sv["y"] + sv["height"] * 0.5)
         page.wait_for_timeout(200)
         check(page.locator("#tip").is_visible(), "chart tooltip: " + page.inner_text("#tip").replace("\n", " / "))
-        page.screenshot(path=str(shots / "07_chart_tip.png"), clip={"x": 1030, "y": 120, "width": 410, "height": 780})
+        page.screenshot(path=str(shots / "07_chart_tip.png"), clip={"x": 1030, "y": max(0, sv["y"] - 400), "width": 410, "height": 780})
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(300)
     page.click("#srTableBtn")
     check(page.locator("#srTable table tbody tr").count() == 12, "series table has 12 rows")
     page.click("#srTableBtn")
@@ -480,14 +489,18 @@ with sync_playwright() as pw:
             const arc = Math.acos(Math.sin(lat * rad) * Math.sin(c.lat * rad) + Math.cos(lat * rad) * Math.cos(c.lat * rad) * Math.cos((lon - c.lng) * rad)) / rad;
             return {id: R.id, arc, shown: getComputedStyle(w).display !== 'none' && +getComputedStyle(w).opacity > 0.9, x: r.left + 7 - box.left, y: r.top + 7 - box.top,
                     label: l ? [l.left - box.left, l.top - box.top, l.right - box.left, l.bottom - box.top] : null, w: box.width, h: box.height}; }); }""")
-    # the regions the globe faces, by the app's rule (faceRegions): the smallest is left out until the rest lie within
-    # 150° of longitude, so a small region far from the others (one made on request) may rest on the far side
+    # the regions the globe faces, by the app's rule (faceRegions): of the groups of regions whose middles lie within
+    # 150° of longitude, the one with the most (with as many, the larger land); the others rest on the far side
     area = lambda R: (R["bounds"][2] - R["bounds"][0]) * (R["bounds"][3] - R["bounds"][1])
     mid = lambda R: (R["bounds"][0] + R["bounds"][2]) / 2
-    face = list(regions)
-    while len(face) > 2 and max(map(mid, face)) - min(map(mid, face)) > 150:
-        small = min(face, key=area)
-        face = [R for R in face if R is not small]
+    srt = sorted(regions, key=mid)
+    face = []
+    for R in srt:
+        g = [S for S in srt if mid(R) <= mid(S) <= mid(R) + 150]
+        if len(g) > len(face) or (len(g) == len(face) and sum(map(area, g)) > sum(map(area, face))):
+            face = g
+    if len(face) < 2:
+        face = list(regions)
     faced = {R["id"] for R in face}
     seen = [k for k in mks if k["id"] in faced]
     labelled = [k for k in seen if k["label"]]
@@ -560,10 +573,13 @@ with sync_playwright() as pw:
     page.click(".tab[data-tab=explore]")
     page.wait_for_timeout(400)
     page.keyboard.press("Escape")
+    b0 = page.inner_text("#znBtns button:first-child")
+    near = next((r for r in regions if b0.strip() == f"Go to {r['the']}"), None)
     page.click("#znBtns button:first-child")
     settle(2400)
     v = view()
-    check(4 < v["z"] < 8 and abs(v["lng"] - 128.1) < 1.5 and not note()["shown"], f"the note's button goes to the Korean Peninsula (zoom {v['z']:.2f})")
+    check(near is not None and 2 < v["z"] < 8 and near["bounds"][0] < v["lng"] < near["bounds"][2] and near["bounds"][1] < v["lat"] < near["bounds"][3]
+          and not note()["shown"], f"the note's button ('{b0}') goes to that region (zoom {v['z']:.2f})")
 
     # Several regions: each of the others can be gone to, has its own numbers beside the map, its own maps under
     # the cursor and at a clicked spot, its own files in the Download tab and its own examples in the Code tab.
@@ -575,7 +591,8 @@ with sync_playwright() as pw:
         st = page.evaluate("""() => { const t = (q) => document.querySelector(q).textContent.trim(), p = window.__portal;
             return {focus: p.focus.id, kicker: t('#lyKicker'), meanL: t('#lyMeanL'), mean: t('#lyMean'), unit: t('#lyUnit'), sr: t('#srTitle'), cal: t('#calSub'),
                     seg: [...document.querySelectorAll('#regionSeg button.on')].map((b) => b.dataset.region), res: t('#roRes')}; }""")
-        check(3 < v["z"] < 8 and R["bounds"][0] < v["lng"] < R["bounds"][2] and R["bounds"][1] < v["lat"] < R["bounds"][3] and "per pixel" in st["res"],      # "490 m per pixel" over a region as small as the Carmel River box
+        check(2 < v["z"] < 8 and R["bounds"][0] < v["lng"] < R["bounds"][2] and R["bounds"][1] < v["lat"] < R["bounds"][3]      # "490 m per pixel" over a region as small as the Carmel River box;
+              and ("per pixel" in st["res"] or v["z"] < 2.6 and "zoom in" in st["res"]),                                         # China fills the map at zoom 2.5
               f"the '{R['short']}' button fits {R['the']} (zoom {v['z']:.2f}, {st['res']})")
         check(st["focus"] == R["id"] and R["name"] in st["kicker"] and st["meanL"] == f"{R['short']} mean" and st["sr"] == f"{R['short']} mean"
               and st["seg"] == [R["id"]] and R["the"] in st["cal"] and bool(re.fullmatch(r"[\d,]+", st["mean"] or "")),

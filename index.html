@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" />
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
-<link rel="stylesheet" href="css/portal.css?v=20261121b" />
+<link rel="stylesheet" href="css/portal.css?v=20261219a" />
 </head>
 <body>
 
@@ -82,7 +82,7 @@
         <div class="map-ui map-tl" id="coverCard">
           <p class="mini-h">Coverage</p>
           <!-- A fixed picture, made by pipeline/make_coverage_map.py from the tiles: regions with data in colour, all other land grey. -->
-          <img class="cov-map" id="covMap" src="assets/coverage-world.svg?v=20261201a" width="720" height="316" draggable="false"
+          <img class="cov-map" id="covMap" src="assets/coverage-world.svg?v=20261219a" width="720" height="316" draggable="false"
                alt="World map. The Korean Peninsula is coloured and ringed; all other land is grey." />
           <p class="cov-row"><span class="sw sw-avail"></span><span><b>Available now</b> · <span id="covRegions">Korean Peninsula</span></span></p>
           <p class="cov-row"><span class="sw sw-demand"></span><span><b>On request</b> · any other land area</span></p>
@@ -286,6 +286,8 @@
       <li data-for-region="kp">Korean Peninsula: South and North Korea were processed separately and merged on one 30 m grid (EPSG:5179).</li>
       <li data-for-region="fr" hidden>France: the mainland and Corsica were processed as one region on the Lambert-93 grid (EPSG:2154); the overseas territories are not included. The correction for MERRA-2 grid cells uses the constant fitted for the Korean maps.</li>
       <li data-for-region="jp" hidden>Japan: the main islands and the islands around them, from Hokkaido to the Yaeyama Islands in the south-west, were processed as one region on an Albers equal-area grid made for Japan (centred at 36°N, 137°E). That grid has no EPSG code; each file carries its definition. The Ogasawara and Daito islands are not included. The correction for MERRA-2 grid cells uses the constant fitted for the Korean maps.</li>
+      <li data-for-region="cn" hidden>China: the 31 provinces, autonomous regions and municipalities of the mainland, Hainan among them, and Hong Kong and Macao, kept as one file per province on one Albers equal-area grid made for China (centred on 105°E, standard parallels 25°N and 47°N); a month of China is the mosaic of its 33 files. That grid has no EPSG code; each file carries its definition. Taiwan is not included. The correction for MERRA-2 grid cells uses the constant fitted for the Korean maps.</li>
+      <li data-for-region="amazon" hidden>Amazon basin: January 2022 to August 2026, made one HLS tile at a time (721 tiles of about 110 km, each on the grid of its UTM zone, zones 17 to 22), for the parts of each tile that touch the Amazon basin as HydroBASINS draws it. On this site the tiles of a month are put together on one equal-area grid (Albers, centred at 12°S, 54°W) without changing any value; a month is the mosaic of its 721 files. The climatology and the annual layer are means over 2022–2024, the years of the record inside the training period. The correction for MERRA-2 grid cells uses the constant fitted for the Korean maps.</li>
       <li data-for-region="carmel" hidden>Carmel River area: made on request in November 2026 for a box around the Carmel River watershed on the central coast of California (121.92–121.33°W, 36.17–37.55°N, land only; the box reaches north beyond the watershed), October 2024 to September 2025, on the UTM zone 10N grid (EPSG:32610).</li>
     </ul>
 
@@ -294,9 +296,10 @@
       <li id="abPreview" hidden></li>
       <li id="abBg" hidden></li>
       <li><b>Training period.</b> The model was trained on 2016–2024. Months before 2016 and after 2024 are extrapolations in time and are marked as such on this site and in each file.</li>
-      <li><b>Gaps.</b> Empty pixels are common in 2013–2015, when only Landsat was available. <span data-for-region="kp">Since then they come mostly with the summer monsoon on the Korean Peninsula. </span><span data-for-region="fr" hidden>In France they come mostly in late autumn and winter. </span><span data-for-region="jp" hidden>In Japan they come most in the rainy season of early summer, everywhere, and in winter on the Sea of Japan side. </span><span data-for-region="carmel" hidden>In the Carmel River area nearly every land pixel has a value in every month: where a month's main satellite scenes had no clear view of a pixel, it was filled from that month's other clear scenes (about 2% of the land in July 2025, under 0.5% in the other months). </span>A regional mean covers only the pixels that were observed, so read it together with the share of land observed.</li>
+      <li><b>Gaps.</b> Empty pixels are common in 2013–2015, when only Landsat was available. <span data-for-region="kp">Since then they come mostly with the summer monsoon on the Korean Peninsula. </span><span data-for-region="fr" hidden>In France they come mostly in late autumn and winter. </span><span data-for-region="jp" hidden>In Japan they come most in the rainy season of early summer, everywhere, and in winter on the Sea of Japan side. </span><span data-for-region="cn" hidden>In China they come most in the south and south-west: in the rainy season of early summer, all through the year in Guizhou and Chongqing, with the summer monsoon in Yunnan (about half the land seen from June to September), and in winter on the Tibetan Plateau. The north and north-east are seen in nearly every month. </span><span data-for-region="amazon" hidden>In the Amazon basin they come with the rainy season: from about December to May south of the equator, when a month shows only half to three quarters of the land, and from May to July north of it. The months from August to October are seen nearly whole. </span><span data-for-region="carmel" hidden>In the Carmel River area nearly every land pixel has a value in every month: where a month's main satellite scenes had no clear view of a pixel, it was filled from that month's other clear scenes (about 2% of the land in July 2025, under 0.5% in the other months). </span>A regional mean covers only the pixels that were observed, so read it together with the share of land observed.</li>
       <li><b>30 m is the grid, not the accuracy.</b> Accuracy at single pixels and single fields has not been verified, and many Korean fields are smaller than a pixel.</li>
       <li data-for-region="kp"><b>North Korea.</b> There are no flux towers to check the estimates against.</li>
+      <li data-for-region="amazon" hidden><b>Amazon basin.</b> The maps have not been checked against measurements in the basin. Its 30 m sample areas lie around flux towers of the LBA experiment, which the paper did not use.</li>
       <li data-for-region="carmel" hidden><b>Carmel River area.</b> One year of maps, made on request. The estimates have not been checked against measurements there, and its annual layer is that year's total, not a long-term mean.</li>
       <li><b>Model spread is not total uncertainty.</b> Band 2 shows only how much the nine models disagree.</li>
     </ul>
@@ -426,6 +429,6 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <script src="js/config.js?v=20261115n"></script>
-<script src="js/app.js?v=20261201a"></script>
+<script src="js/app.js?v=20261219a"></script>
 </body>
 </html>
