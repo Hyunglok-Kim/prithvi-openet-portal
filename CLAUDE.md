@@ -216,6 +216,8 @@ parallels 2°S and 22°S) by nearest neighbour, changing no value.
   and to 12 in the sample areas; their catalogs still say `zoom.max` 12, and the public copy is made from them as
   for any region. The lab's own copy of them is a reduced copy at zoom 10 (`make_preview_copy.py --max-zoom 10
   --fine`), not the server set, whose catalog would send the lab page to zoom 12 where there is nothing.
+  Opened with its storage path (`nas=`), the page calls such a region's reduced maps "this lab copy", not a
+  public preview, and shows the badge only over them ("Lab copy · China to 130 m, 30 m in eight areas").
 - **The Amazon basin's means are over 2022–2024**, the years of its record inside the training period
   (`--clim-period 2022-01,2024-12`): `climSpan()` takes a period of several whole years as a mean, so the page says
   "Annual mean, 2022–2024" there and "2016–2024" elsewhere.

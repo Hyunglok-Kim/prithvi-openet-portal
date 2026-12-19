@@ -303,8 +303,11 @@ with sync_playwright() as pw:
         CLASH = """() => { const box = window.__portal.map.getContainer().getBoundingClientRect();
             const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
             const seen = (b) => b[2] > box.left && b[0] < box.right && b[3] > box.top && b[1] < box.bottom, hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-            const tags = [...document.querySelectorAll('.fine-tag')].map((t, i) => ({name: window.__portal.fine[i].name, compact: t.classList.contains('compact'), on: getComputedStyle(t).display !== 'none', box: r(t)})).filter((t) => t.on && seen(t.box));
-            const cities = [...document.querySelectorAll('.city')].filter((c) => c.style.opacity === '1').map((c) => ({name: c.textContent, aside: c.classList.contains('aside'), box: r(c)})).filter((c) => seen(c.box));
+            /* a mark on the far side of the globe is laid out over the map but faded out (MapLibre's opacityWhenCovered):
+               with areas in China and the Amazon basin, the Amazon's lie under the Tibetan ones' view that way */
+            const faded = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) if (+getComputedStyle(n).opacity < 0.3) return true; return false; };
+            const tags = [...document.querySelectorAll('.fine-tag')].map((t, i) => ({name: window.__portal.fine[i].name, compact: t.classList.contains('compact'), on: getComputedStyle(t).display !== 'none' && !faded(t), box: r(t)})).filter((t) => t.on && seen(t.box));
+            const cities = [...document.querySelectorAll('.city')].filter((c) => c.style.opacity === '1' && !faded(c)).map((c) => ({name: c.textContent, aside: c.classList.contains('aside'), box: r(c)})).filter((c) => seen(c.box));
             const out = [];
             tags.forEach((a, i) => tags.slice(i + 1).forEach((b) => { if (!a.compact && !b.compact && hit(a.box, b.box)) out.push(a.name + ' / ' + b.name); }));
             for (const c of cities) for (const t of tags) if (hit(c.box, t.box)) out.push('city ' + c.name + ' / ' + t.name);

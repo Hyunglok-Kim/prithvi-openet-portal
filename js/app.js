@@ -603,6 +603,10 @@ const tileZoom = () => clamp(Math.round(map.getZoom() + 1), 0, srcMaxZoom());
 const nativeZoom = (R) => R.zoom.native || R.zoom.max;
 const regFull = (R) => R.zoom.max >= nativeZoom(R);
 const fullRes = () => REG.every(regFull);
+/* The lab's own copy (opened with its storage path, nas=) holds the whole sets, but China and the Amazon basin only
+   to zoom 10 and their sample areas (2026-12-19): what it says of a reduced region calls it this lab copy, not a
+   public preview. */
+const copyName = () => CFG.nasPath ? "lab copy" : "public preview";
 const groundRes = (z, lat) => 40075016.686 * Math.cos(lat * Math.PI / 180) / (TILE * 2 ** z);
 /* The finest level of a region's copy in words, taken at the middle of the region ("120 m"); and of all the
    regions with a reduced copy at once, for where the page speaks of the whole site ("110–120 m": a tile pixel
@@ -1127,8 +1131,10 @@ function updateNote(redraw) {
     /* the areas of the region the view is on, in that region's own words; a region that has none hears where they are */
     const where = own ? `${numWord(own)} sample area${own > 1 ? "s" : ""}${R.fineWhat ? `, ${R.fineWhat}` : ""}` : fineWords("sample area");
     $("#znText").textContent = n
-      ? capFirst(`${reviewClause()}the native 30 m maps${own && REG.length > 1 ? ` of ${R.the}` : ""} are shown only in ${where}. The full 30 m maps will be released after the paper is accepted.`)
-      : `This public preview stops at about ${finestRes(R)} per pixel. The 30 m maps will be released after the paper is accepted.`;
+      ? (CFG.nasPath                // the lab's copy of a region it holds reduced: its GeoTIFFs are on the lab storage
+        ? `In this lab copy the native 30 m maps${own && REG.length > 1 ? ` of ${R.the}` : ""} are shown only in ${where}. The 30 m GeoTIFFs are on the lab storage (see Download).`
+        : capFirst(`${reviewClause()}the native 30 m maps${own && REG.length > 1 ? ` of ${R.the}` : ""} are shown only in ${where}. The full 30 m maps will be released after the paper is accepted.`))
+      : `This ${copyName()} stops at about ${finestRes(R)} per pixel. The 30 m maps will be released after the paper is accepted.`;
     /* the nearest areas of this region first (all of them are in the "Go to" list); a region that has none
        points to the nearest region that has */
     const near = fineNearest(R, c.lng, c.lat, 3);
@@ -1419,7 +1425,7 @@ async function loadPickSeries() {
       (nMaps === 12 ? `${nObs} of 12 months of ${y} had a clear observation here.`
         : nMaps ? `${nObs} of the ${nMaps} months of ${y} that ${R.the} has maps for had a clear observation here.` : `${capFirst(R.the)} has no maps of ${y}.`);
   drawChart({ title: `Monthly ET at ${where}`, labels: MON, units: "mm/month", tipHead: (i) => `${MONL[i]}`,
-    note: (nativeAt(lng, lat) ? "browse-tile values" : `means over a ${finestRes(R)} cell of the public preview tiles`) + ", rounded to 1 mm/month; use the GeoTIFFs for analysis",
+    note: (nativeAt(lng, lat) ? "browse-tile values" : `means over a ${finestRes(R)} cell of the ${copyName()} tiles`) + ", rounded to 1 mm/month; use the GeoTIFFs for analysis",
     series: sp.mean ? [{ name: y, short: y, color: "#2E7BA8", values: yr }, { name: `${sp.words} mean`, short: "mean", color: "#8C8A80", values: clim }]
       : [{ name: sp.words, short: "year", color: "#2E7BA8", values: clim }] });
   if (!recordModel || recordModel.pick !== state.pick) loadPickRecord(where);      // a year change keeps the record already read
@@ -1532,7 +1538,7 @@ function recordCSV() {
   return [`# Prithvi-OpenET-Tower monthly ET at ${Math.abs(lat).toFixed(5)}${lat >= 0 ? "N" : "S"} ${Math.abs(lng).toFixed(5)}${lng >= 0 ? "E" : "W"} (${cellNameAt(lng, lat)}), ` +
       `${REG.length > 1 ? `${R.pick.region.name}, ` : ""}data version ${R.pick.region.version}`,
     "# Browse-tile values rounded to 1 mm/month and resampled to Web Mercator. Use the GeoTIFFs for analysis." +
-      (nativeAt(lng, lat) ? "" : ` This public copy of the tiles stops at about ${finestRes(R.pick.region)} per pixel: each value is the mean over such a cell.`),
+      (nativeAt(lng, lat) ? "" : ` This ${CFG.nasPath ? "lab" : "public"} copy of the tiles stops at about ${finestRes(R.pick.region)} per pixel: each value is the mean over such a cell.`),
     "# Empty et_mm_per_month = no clear-sky observation that month. period: train = within the model's training years.",
     "month,et_mm_per_month,period,sensors",
     ...R.months.map((m, k) => [m.ym, R.vals[k] == null ? "" : R.vals[k], m.period, m.sensors].join(","))].join("\n") + "\n";
@@ -1859,7 +1865,7 @@ function applyPreviewWording() {
      on request, since 2026-11-28 at the lab head's word. The sentences name it beside the sample areas. */
   const full = REG.filter(regFull), fullW = wordList(full.map((R) => R.the));
   document.querySelector('#steps span[data-step="2"]').textContent = regFull(FOCUS) ? "Native 30 m" : `Finest here · ${finestRes(FOCUS)}`;
-  $("#hint").textContent = `Click ${theRegions("or")}: the map zooms in to about ${fine} per pixel, the finest level of this public preview` +
+  $("#hint").textContent = `Click ${theRegions("or")}: the map zooms in to about ${fine} per pixel, the finest level of this ${copyName()}` +
     (full.length ? ` for ${wordList(low.map((R) => R.the))}` : "") + ", and the panel on the right shows the monthly series at that spot." +
     (full.length ? ` In ${fullW} it goes on to the native 30 m everywhere.` : "") +
     (n ? ` ${capFirst(fineWords("small area"))} ${n > 1 ? "go" : "goes"} on to the native 30 m; ${n > 1 ? "they are" : "it is"} outlined on the map and listed under “Go to”.` : "") +
@@ -1868,7 +1874,7 @@ function applyPreviewWording() {
   const at30 = [...(n ? [`inside ${numWord(n)} small area${n > 1 ? "s" : ""}`] : []), ...(full.length ? [`in all of ${fullW}`] : [])];
   /* the regions' copies may stop at different zooms (China's at 8, the Amazon basin's at 9, the others' at 10) */
   const tops = [...new Set(low.map((R) => R.zoom.max))].sort((p, q) => p - q);
-  $("#tilesZoom").textContent = `zoom ${low[0].zoom.min}–${tops.length > 1 ? `${tops[0]} to ${tops[tops.length - 1]}, by region,` : tops[0]} on this public copy, about ${fine} per pixel at best` +
+  $("#tilesZoom").textContent = `zoom ${low[0].zoom.min}–${tops.length > 1 ? `${tops[0]} to ${tops[tops.length - 1]}, by region,` : tops[0]} on this ${CFG.nasPath ? "lab" : "public"} copy, about ${fine} per pixel at best` +
     (at30.length ? `, plus zoom ${nativeZoom(low[0])} (30 m) ${at30.join(" and ")}` : "") + `; the full set goes to zoom ${nativeZoom(low[0])}, 30 m`;
   renderPreviewBadge();
   const li = $("#abPreview");
@@ -1884,6 +1890,12 @@ function applyPreviewWording() {
 function renderPreviewBadge() {
   if (fullRes()) return;
   const badge = $("#previewBadge"), n = FINE.length, fine = finestAll();
+  if (CFG.nasPath) {             // the lab's copy: a badge only over a region it holds reduced, and in its own words
+    const own = FINE.filter((a) => a.region === FOCUS).length;
+    badge.textContent = `Lab copy · ${FOCUS.short} to ${finestRes(FOCUS)}` + (own ? `, 30 m in ${numWord(own)} area${own > 1 ? "s" : ""}` : "");
+    badge.hidden = regFull(FOCUS);
+    return;
+  }
   badge.textContent = regFull(FOCUS) ? `Public preview · 30 m in all of ${FOCUS.the}`
     : n ? `Public preview · ${fine}, and 30 m in ${numWord(n)} area${n > 1 ? "s" : ""}` : `Public preview · maps shown down to ${fine}`;
   badge.hidden = false;
