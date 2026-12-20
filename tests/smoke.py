@@ -304,7 +304,7 @@ with sync_playwright() as pw:
             const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
             const seen = (b) => b[2] > box.left && b[0] < box.right && b[3] > box.top && b[1] < box.bottom, hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
             /* a mark on the far side of the globe is laid out over the map but faded out (MapLibre's opacityWhenCovered):
-               with areas in China and the Amazon basin, the Amazon's lie under the Tibetan ones' view that way */
+               as the Amazon basin's areas did under the Tibetan ones' view while it was listed (2026-12-19/20) */
             const faded = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) if (+getComputedStyle(n).opacity < 0.3) return true; return false; };
             const tags = [...document.querySelectorAll('.fine-tag')].map((t, i) => ({name: window.__portal.fine[i].name, compact: t.classList.contains('compact'), on: getComputedStyle(t).display !== 'none' && !faded(t), box: r(t)})).filter((t) => t.on && seen(t.box));
             const cities = [...document.querySelectorAll('.city')].filter((c) => c.style.opacity === '1' && !faded(c)).map((c) => ({name: c.textContent, aside: c.classList.contains('aside'), box: r(c)})).filter((c) => seen(c.box));

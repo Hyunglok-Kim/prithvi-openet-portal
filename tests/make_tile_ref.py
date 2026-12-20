@@ -63,14 +63,17 @@ def read(root, name, z, x, y):
 
 
 root, out = sys.argv[1].rstrip("/"), {}
+# a region's folder counts only when the first catalog lists it (the Amazon basin's set stays on the server, unlisted)
+listed = {os.path.dirname(r["catalog"]) for r in json.load(open(f"{root}/catalog.json")).get("regions", [])}
+has = lambda name: os.path.exists(f"{root}/{name}") and ("/" not in name.split("/", 1)[1] or name.split("/")[0] in listed)
 for name, z, x, y in TILES:
-    if not os.path.exists(f"{root}/{name}"):
+    if not has(name):
         continue
     a = read(root, name, z, x, y)
     out[f"{name}|{z}/{x}/{y}"] = {"sum": int(a.astype(np.int64).sum()), "n255": int((a == 255).sum()),
                                   "px": [int(a[10, 10]), int(a[128, 128]), int(a[50, 200]), int(a[255, 0])]}
 for name, z, lon, lat in WINDOWS:
-    if not os.path.exists(f"{root}/{name}"):
+    if not has(name):
         continue
     n = 256 * 2 ** z
     px, py = (lon + 180) / 360 * n, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n

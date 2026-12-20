@@ -1,8 +1,8 @@
 # Prithvi-OpenET-Tower Data Portal — working notes
 
 Web portal for 30 m monthly evapotranspiration (ET) maps made with Prithvi-OpenET-Tower. It opens
-on the whole globe, which turns into place facing the regions that have ready-made maps (today six, from
-the Korean Peninsula to the Amazon basin); the rest of the land carries a named background layer from another
+on the whole globe, which turns into place facing the regions that have ready-made maps (today five, from
+France to the Carmel River area); the rest of the land carries a named background layer from another
 global ET product. It zooms from a whole region down to the native 30 m, says at the top of the map
 when the view has gone past what is published at a place, shows on a small fixed world map where
 data exists, and takes requests for other regions.
@@ -11,22 +11,23 @@ before changing anything.
 
 **Status (December 2026): public preview.** The portal is live on GitHub Pages
 (https://hyunglok-kim.github.io/prithvi-openet-portal/) and embedded on https://hydroai.net/data#et.
-Six regions have maps: the Korean Peninsula (since 2026-11-15), France, the mainland and Corsica
+Five regions have maps: the Korean Peninsula (since 2026-11-15), France, the mainland and Corsica
 (since 2026-11-21), Japan, its main islands and the islands around them (since 2026-12-01), and China,
 the mainland with Hong Kong and Macao (since 2026-12-19), each April 2013 to August 2026, 161 months with
-none missing (September 2025 was added to the first two on 2026-12-01); the Amazon basin, January 2022 to
-August 2026 (since 2026-12-19); and the Carmel River area in California, made on request (since
-2026-11-27). For all but the last the public site reads a **reduced copy** of the browse tiles — zoom
-3–10, about 120 m (China zoom 3–8, about 500 m, and the Amazon basin zoom 3–9, about 300 m: the lab
-head's choice of 2026-12-16, which keeps their copies at 4.2 and 2.9 GB) — plus the native 30 m inside
-39 small areas: around the paper's flux-tower sites (eight on the Korean Peninsula, eleven in France,
-seven in Japan, eight in China) and around five towers of the LBA experiment in the Amazon basin. The
+none missing (September 2025 was added to the first two on 2026-12-01); and the Carmel River area in
+California, made on request (since 2026-11-27). For all but the last the public site reads a **reduced
+copy** of the browse tiles — zoom 3–10, about 120 m (China zoom 3–8, about 500 m: the lab head's choice of
+2026-12-16, which keeps its copy at 4.2 GB) — plus the native 30 m inside 34 small areas around the
+paper's flux-tower sites (eight on the Korean Peninsula, eleven in France, seven in Japan, eight in China). The
 Carmel River area is public whole, at 30 m (since 2026-11-28, see "A region made on request"). The
 copies come from tile repositories on GitHub Pages (three for the Korean Peninsula, seven for France,
-four for Japan, six for China, four for the Amazon basin, one for the Carmel River area), because
+four for Japan, six for China, one for the Carmel River area), because
 GitHub Pages cannot hold the full sets (17.6 GB, 49.8 GB and 25.8 GB for the first three) and because
 the full 30 m maps are released after the paper is accepted; the full sets are served only inside the lab. A line at
 the top of the page says so. The GeoTIFFs are not published. The
+**Amazon basin** (January 2022 to August 2026, 721 HLS tiles a month) was a sixth region from 2026-12-19 and
+was taken off on 2026-12-20 at the lab head's word ("아마존 결과 빼자"), on the public site and on the lab's
+copy alike; see "The Amazon basin, held back" for what stays and how it would come back. The
 request backend (`worker/`) is deployed and connected. Lab-internal operations (storage paths, how
 the lab hosts its own copy) are documented outside this repository.
 
@@ -265,6 +266,23 @@ native one. A click on land anywhere else moves in on that place in two steps (m
 about 7.5), as far as the background has anything to show; the next click there offers to request
 the place.
 
+**The Amazon basin, held back (2026-12-20).** It was the sixth region for a day: public from 2026-12-19 (zoom 3–9,
+about 300 m, plus 30 m around five towers of the LBA experiment, none of them used in the paper), and taken off on
+2026-12-20 at the lab head's word ("아마존 결과 빼자"), from the public site and the lab's copy alike. What stays: the
+server's set `out/amazon/` (zoom 10 everywhere, 12 in the five areas, catalog of 2026-12-19), the VRTs and piece
+lists in `src/amazon/`, the student's files, `pipeline/preview_fine_areas_amazon.geojson`, and the build notes in
+"Regions that come in pieces" (all still true of the set). What went: the first catalog's link (`make_catalog.py
+--leave-out amazon`, in the server's `local.env` `CATALOG_ARGS`), the background's hole under it (the background was
+made again without `--hide` of its annual layer, so MOD16A2GF covers the basin like any other land), its outline on
+the coverage picture, the page's sentences about it (record, gaps, the caution) and its towns and code-example box
+in `app.js` (all in the commit that took it off: `git show` that commit to put them back), and its four tile
+repositories, `prithvi-openet-tiles-amazon-1` to `-4`, which have Pages turned off and are private (kept, not
+deleted). The lab's copy of it (9.7 GB) was moved out of the served folder to `~/.hydroai/datasets/prithvi-et-held/amazon/`.
+To bring it back: revert that commit, drop `--leave-out amazon`, make the background with the Amazon's `--hide`
+again, link it in the Korean copy (`--link amazon=../prithvi-openet-tiles-amazon-1/catalog.json`), make the
+repositories public and turn Pages on again (`gh api -X POST repos/Hyunglok-Kim/<repo>/pages -f source[branch]=main
+-f source[path]=/`), and move the lab's folder back.
+
 ## The opening globe
 
 The view the page opens on is set up like the lab's HDCA portal, so the two globes are the same size
@@ -280,8 +298,9 @@ request"). With China and the Amazon basin (2026-12-16) no face of the globe hol
 `faceRegions()` takes, of all the groups of regions whose middles lie within 150° of longitude, the one
 with the most regions (with as many, the larger land): France, China, the Korean Peninsula and Japan.
 Their middle is again 68.5°E (France's middle and Japan's are the ends), so the resting view did not
-move, and China lies inside it; the Amazon basin and the Carmel River area rest on the far side and are
-reached from their buttons, the "Go to" list and the coverage card. (The rule before, leaving out the
+move, and China lies inside it; the Amazon basin (until it was held back on 2026-12-20) and the Carmel River
+area rest on the far side and are reached from their buttons, the "Go to" list and the coverage card. Without
+the Amazon basin the same four make the group, so the globe still rests at 68.5°E. (The rule before, leaving out the
 smallest region until the rest fit in 150°, would have kept China and the Amazon basin, the two largest,
 and faced the middle of the Atlantic-and-Africa side between them.) How the page gets there (`INTRO`, `runOpening()`) is the same kind of opening as
 HDCA's — a sweep from 140° to the west, growing from about half size — which the lab head asked for
@@ -567,12 +586,14 @@ python pipeline/make_preview_copy.py --src /path/to/out/fr --out /path/to/public
 - China (2026-12-19) is copied to zoom 8 (`--max-zoom 8 --volume-mb 780`): 4.16 GB in six folders,
   `prithvi-openet-tiles-cn-1` to `-6`, with 63 MB of `.fine.pmtiles` for its eight sample areas
   (`preview_fine_areas_cn.geojson`, eight of the paper's 22 Chinese tower sites, chosen to span the country's landscapes; the Sidaoqiao and Heihe mixed-forest towers, 1.2 km apart, share one).
-  At zoom 10 it would have been about 63 GB (393 MB a month), at zoom 9 about 18 GB. The Amazon basin is copied to
+  At zoom 10 it would have been about 63 GB (393 MB a month), at zoom 9 about 18 GB. The Amazon basin was copied to
   zoom 9: 2.91 GB in four folders, `-amazon-1` to `-4`, 11 MB of `.fine.pmtiles` for five areas around LBA towers
-  (`preview_fine_areas_amazon.geojson`; not towers of the paper). Inside an area a `.fine` tile above the copy's top
+  (`preview_fine_areas_amazon.geojson`; not towers of the paper); held back since 2026-12-20 (see "The Amazon
+  basin, held back"): those repositories are private, without Pages. Inside an area a `.fine` tile above the copy's top
   zoom holds the set's own pixels (zoom 9–10 from the 120 m overviews, 11–12 at 30 m); outside, the copy's top zoom
   enlarged. The page words the finest level region by region ("110–520 m"). The Korean copy's catalog links them:
-  `--link fr=… --link jp=… --link cn=../prithvi-openet-tiles-cn-1/catalog.json --link amazon=../prithvi-openet-tiles-amazon-1/catalog.json --link carmel=…`.
+  `--link fr=… --link jp=… --link cn=../prithvi-openet-tiles-cn-1/catalog.json --link carmel=…` (and `--link amazon=…`
+  while the Amazon basin was listed, 2026-12-19/20).
 - **A month added to a region** (September 2025 to the Korean Peninsula and France, 2026-12-01): the copy
   is rebuilt into a fresh folder, and only the new month's archives (`.pmtiles`, `.fine.pmtiles`, `.json`),
   the catalog and the READMEs go into the repositories. The month lands in the last folder of its region
@@ -1030,7 +1051,12 @@ Left:
   climatology layer and the driver had to run the job again.
 - **Other regions are listed in folder order unless told otherwise.** With `amazon/` and `cn/` beside `fr/`
   the page would have named "the Korean Peninsula, the Amazon basin, China, France, Japan". The first region's
-  catalog takes `--order fr,jp,cn,amazon` (in `local.env`'s `CATALOG_ARGS`): the order they were added.
+  catalog takes `--order fr,jp,cn,amazon` (in `local.env`'s `CATALOG_ARGS`): the order they were added. Since
+  2026-12-20 it is `--order fr,jp,cn --leave-out amazon`: a folder inside the set is listed unless left out by name.
+- **A region held back still shows up wherever its folder is found.** Besides the first catalog, the background's
+  `--hide` list, the coverage picture's `--region` list and the Korean copy's `--link` list name regions one by one,
+  and `tests/make_tile_ref.py` now skips a region folder the first catalog does not list. A background made with the
+  held-back region's `--hide` would leave a blank hole on the globe where nothing is drawn.
 
 ## Not done yet
 

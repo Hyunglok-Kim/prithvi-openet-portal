@@ -62,10 +62,10 @@ const TILE = 256;
 const GLOBE = { center: [127.6, 30], zoom: 1.55, sizedAt: 18 };
 function faceRegions() {
   /* The middle of the regions that one face of the globe can hold: of every group of regions whose middles lie within
-     150° of longitude, the one with the most regions (with as many, the larger land). Regions on the far side (the
-     Amazon basin and the Carmel River area, against Eurasia's four) are reached from their buttons, the "Go to" list
-     and the coverage card. With France, China, the Korean Peninsula and Japan the globe rests at about 68°E, where it
-     rested with three; China lies inside that view. */
+     150° of longitude, the one with the most regions (with as many, the larger land). A region on the far side (the
+     Carmel River area, against Eurasia's four) is reached from its button, the "Go to" list and the coverage card.
+     With France, China, the Korean Peninsula and Japan the globe rests at about 68°E, where it rested with three;
+     China lies inside that view. */
   const area = (R) => (R.bounds[2] - R.bounds[0]) * (R.bounds[3] - R.bounds[1]);
   const sorted = REG.slice().sort((a, b) => midLon(a) - midLon(b));
   let face = [];
@@ -138,11 +138,6 @@ const CITIES = {
     ["Harbin", 126.535, 45.8038], ["Shenyang", 123.4315, 41.8057], ["Zhengzhou", 113.6254, 34.7466],
     ["Kunming", 102.8329, 24.8801], ["Lanzhou", 103.8343, 36.0611], ["Urumqi", 87.6168, 43.8256],
     ["Lhasa", 91.1409, 29.6456], ["Hohhot", 111.7519, 40.8414], ["Haikou", 110.3312, 20.0311]],
-  amazon: [["Manaus", -60.0217, -3.119], ["Belém", -48.5044, -1.4558], ["Santarém", -54.7083, -2.4431],
-    ["Porto Velho", -63.9004, -8.7612], ["Rio Branco", -67.8076, -9.9754], ["Iquitos", -73.2538, -3.7437],
-    ["Leticia", -69.9406, -4.2153], ["Cuiabá", -56.0974, -15.601], ["Sinop", -55.5092, -11.8642],
-    ["Macapá", -51.0694, 0.0349], ["Pucallpa", -74.5539, -8.3791], ["Cusco", -71.9675, -13.5319],
-    ["Trinidad", -64.9006, -14.8333], ["Boa Vista", -60.6758, 2.8235], ["Altamira", -52.2111, -3.2033]],
   carmel: [["San Jose", -121.8863, 37.3382], ["Salinas", -121.6555, 36.6777], ["Monterey", -121.8947, 36.6002],
     ["Carmel Valley", -121.7319, 36.4797], ["Watsonville", -121.7569, 36.9102], ["Gilroy", -121.5683, 37.0058],
     ["Morgan Hill", -121.6544, 37.1305], ["Hollister", -121.4016, 36.8525], ["Big Sur", -121.8081, 36.2704]],
@@ -153,7 +148,6 @@ const EXAMPLES = {
   fr: { box: [1.45, 48.05, 1.80, 48.30], boxName: "the Beauce plain", point: [1.63, 48.20] },
   jp: { box: [138.90, 37.65, 139.20, 37.85], boxName: "the Echigo plain", point: [139.05, 37.75] },
   cn: { box: [114.55, 37.80, 114.85, 38.00], boxName: "the North China Plain near Shijiazhuang", point: [114.69, 37.89] },
-  amazon: { box: [-62.10, -10.85, -61.80, -10.65], boxName: "the pastures and forest of central Rondônia", point: [-61.93, -10.75] },
   carmel: { box: [-121.80, 36.44, -121.62, 36.54], boxName: "the Carmel Valley", point: [-121.73, 36.48] },
 };
 
@@ -543,8 +537,8 @@ const TRAIN_YEARS = () => `${CAT.record.train[0].slice(0, 4)}–${CAT.record.tra
 function climSpan(R) {
   const c = R.record.clim;
   if (!c) return { mean: true, words: `${R.record.train[0].slice(0, 4)}–${R.record.train[1].slice(0, 4)}`, yearOf: () => null };
-  /* Several whole years (the Amazon basin's maps start in 2022, so its means are over the training years it has,
-     2022–2024): a mean like any other region's, over those years. */
+  /* Several whole years (a region whose maps start inside the training period has its means over the training years
+     it has): a mean like any other region's, over those years. */
   if (c[0].endsWith("-01") && c[1].endsWith("-12") && c[1].slice(0, 4) > c[0].slice(0, 4))
     return { mean: true, words: `${c[0].slice(0, 4)}–${c[1].slice(0, 4)}`, yearOf: () => null };
   const short = (ym) => `${MON[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
@@ -603,9 +597,8 @@ const tileZoom = () => clamp(Math.round(map.getZoom() + 1), 0, srcMaxZoom());
 const nativeZoom = (R) => R.zoom.native || R.zoom.max;
 const regFull = (R) => R.zoom.max >= nativeZoom(R);
 const fullRes = () => REG.every(regFull);
-/* The lab's own copy (opened with its storage path, nas=) holds the whole sets, but China and the Amazon basin only
-   to zoom 10 and their sample areas (2026-12-19): what it says of a reduced region calls it this lab copy, not a
-   public preview. */
+/* The lab's own copy (opened with its storage path, nas=) holds the whole sets, but China only to zoom 10 and its
+   sample areas (2026-12-19): what it says of a reduced region calls it this lab copy, not a public preview. */
 const copyName = () => CFG.nasPath ? "lab copy" : "public preview";
 const groundRes = (z, lat) => 40075016.686 * Math.cos(lat * Math.PI / 180) / (TILE * 2 ** z);
 /* The finest level of a region's copy in words, taken at the middle of the region ("120 m"); and of all the
@@ -1872,7 +1865,7 @@ function applyPreviewWording() {
     " The 30 m maps themselves are the GeoTIFFs.";
   $("#rcHead").textContent = "Full record at this spot";
   const at30 = [...(n ? [`inside ${numWord(n)} small area${n > 1 ? "s" : ""}`] : []), ...(full.length ? [`in all of ${fullW}`] : [])];
-  /* the regions' copies may stop at different zooms (China's at 8, the Amazon basin's at 9, the others' at 10) */
+  /* the regions' copies may stop at different zooms (China's at 8, the others' at 10) */
   const tops = [...new Set(low.map((R) => R.zoom.max))].sort((p, q) => p - q);
   $("#tilesZoom").textContent = `zoom ${low[0].zoom.min}–${tops.length > 1 ? `${tops[0]} to ${tops[tops.length - 1]}, by region,` : tops[0]} on this ${CFG.nasPath ? "lab" : "public"} copy, about ${fine} per pixel at best` +
     (at30.length ? `, plus zoom ${nativeZoom(low[0])} (30 m) ${at30.join(" and ")}` : "") + `; the full set goes to zoom ${nativeZoom(low[0])}, 30 m`;

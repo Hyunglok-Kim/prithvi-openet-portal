@@ -149,8 +149,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out-dir", required=True, help="the region's folder: holds monthly/, clim/ and the result")
     ap.add_argument("--src-root", required=True, help="dataset root with et_30m/ and SHA256SUMS")
-    ap.add_argument("--order", default="", help="ids of the other regions in the order the page names them (fr,jp,cn,amazon); "
+    ap.add_argument("--order", default="", help="ids of the other regions in the order the page names them (fr,jp,cn); "
                     "regions left out follow by folder name, regions made on request come last")
+    ap.add_argument("--leave-out", default="", help="ids of region folders that stay in the set but are not listed (amazon: "
+                    "held back from the portal at the lab head's word, 2026-12-20)")
     ap.add_argument("--version", default="", help="name of this data version (default: the existing catalog's, else today's date)")
     ap.add_argument("--catalog-id", default="prithvi-openet-tower-korea")
     ap.add_argument("--region-id", default="kp", help="short id of the region; also its folder inside the tile set")
@@ -286,7 +288,10 @@ def main():
             sub = json.load(open(p))
         except ValueError:
             continue
-        subs.append({"id": (sub.get("region") or {}).get("id") or os.path.basename(os.path.dirname(p)),
+        rid = (sub.get("region") or {}).get("id") or os.path.basename(os.path.dirname(p))
+        if rid in [r for r in a.leave_out.split(",") if r]:
+            continue
+        subs.append({"id": rid,
                      "catalog": os.path.relpath(p, a.out_dir),
                      "request": (sub.get("region") or {}).get("kind") == "request"})
     # regions made on request come after the others, so that buttons and lists name the large regions first
