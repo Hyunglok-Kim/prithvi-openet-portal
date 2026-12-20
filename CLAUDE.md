@@ -26,8 +26,8 @@ GitHub Pages cannot hold the full sets (17.6 GB, 49.8 GB and 25.8 GB for the fir
 the full 30 m maps are released after the paper is accepted; the full sets are served only inside the lab. A line at
 the top of the page says so. The GeoTIFFs are not published. The
 **Amazon basin** (January 2022 to August 2026, 721 HLS tiles a month) was a sixth region from 2026-12-19 and
-was taken off on 2026-12-20 at the lab head's word ("아마존 결과 빼자"), on the public site and on the lab's
-copy alike; see "The Amazon basin, held back" for what stays and how it would come back. The
+was taken off the public site on 2026-12-20 at the lab head's word ("홈페이지에서 빼라"); it stays on the lab's
+copy. See "The Amazon basin, held back" for what stays and how it would come back. The
 request backend (`worker/`) is deployed and connected. Lab-internal operations (storage paths, how
 the lab hosts its own copy) are documented outside this repository.
 
@@ -266,22 +266,28 @@ native one. A click on land anywhere else moves in on that place in two steps (m
 about 7.5), as far as the background has anything to show; the next click there offers to request
 the place.
 
-**The Amazon basin, held back (2026-12-20).** It was the sixth region for a day: public from 2026-12-19 (zoom 3–9,
-about 300 m, plus 30 m around five towers of the LBA experiment, none of them used in the paper), and taken off on
-2026-12-20 at the lab head's word ("아마존 결과 빼자"), from the public site and the lab's copy alike. What stays: the
-server's set `out/amazon/` (zoom 10 everywhere, 12 in the five areas, catalog of 2026-12-19), the VRTs and piece
-lists in `src/amazon/`, the student's files, `pipeline/preview_fine_areas_amazon.geojson`, and the build notes in
-"Regions that come in pieces" (all still true of the set). What went: the first catalog's link (`make_catalog.py
---leave-out amazon`, in the server's `local.env` `CATALOG_ARGS`), the background's hole under it (the background was
-made again without `--hide` of its annual layer, so MOD16A2GF covers the basin like any other land), its outline on
-the coverage picture, the page's sentences about it (record, gaps, the caution) and its towns and code-example box
-in `app.js` (all in the commit that took it off: `git show` that commit to put them back), and its four tile
-repositories, `prithvi-openet-tiles-amazon-1` to `-4`, which have Pages turned off and are private (kept, not
-deleted). The lab's copy of it (9.7 GB) was moved out of the served folder to `~/.hydroai/datasets/prithvi-et-held/amazon/`.
-To bring it back: revert that commit, drop `--leave-out amazon`, make the background with the Amazon's `--hide`
-again, link it in the Korean copy (`--link amazon=../prithvi-openet-tiles-amazon-1/catalog.json`), make the
-repositories public and turn Pages on again (`gh api -X POST repos/Hyunglok-Kim/<repo>/pages -f source[branch]=main
--f source[path]=/`), and move the lab's folder back.
+**The Amazon basin, held back (2026-12-20).** It was public for a day: from 2026-12-19 (zoom 3–9, about 300 m, plus
+30 m around five towers of the LBA experiment, none of them used in the paper) until 2026-12-20, when the lab head
+asked for it to come off the public site ("홈페이지에서 빼라는거야"); the lab's copy keeps it. On the public side: the
+first catalog no longer links it (`make_catalog.py --leave-out amazon`, in the server's `local.env` `CATALOG_ARGS`),
+the background was made again without the `--hide` of its annual layer (else a blank hole on the globe), the
+coverage picture leaves it out, the page and `app.js` no longer carry a word of it, and its four tile repositories
+(`prithvi-openet-tiles-amazon-1` to `-4`) have Pages turned off and are private (kept, not deleted). The server's set
+`out/amazon/`, its VRTs and the student's files are unchanged, and the build notes in "Regions that come in pieces"
+still hold.
+
+**A region the lab's copy has and the public site does not.** The lab's copy differs from the public one in three
+files of its own: its first catalog lists the region (made without `--leave-out`), its background is cut out under
+it (made with all the regions' `--hide`), and `lab-extra.json` beside the catalog carries what the page says of the
+region (`regions.<id>.about.record|gaps|caution`, HTML put into the empty `<template data-extra>` slots of
+`index.html`), its towns and code-example place (`towns`, `example`, as `CITIES` and `EXAMPLES` in `app.js`) and a
+coverage picture that has it (`coverage_svg`). `loadLabExtra()` reads that file only on the lab's copy (`nas=`),
+alongside the catalog, so nothing about the region is in this repository or on the public site. Where those three
+files are kept and how the lab's copy is rebuilt is in the lab's own notes. To make the region public again: link it
+in the first catalog and the Korean copy (`--link amazon=../prithvi-openet-tiles-amazon-1/catalog.json`), make the
+background with its `--hide`, draw the coverage picture with it, move its sentences, towns and example from
+`lab-extra.json` back into `index.html` and `app.js`, and make the repositories public with Pages on again
+(`gh api -X POST repos/Hyunglok-Kim/<repo>/pages -f source[branch]=main -f source[path]=/`).
 
 ## The opening globe
 

@@ -287,6 +287,7 @@
       <li data-for-region="fr" hidden>France: the mainland and Corsica were processed as one region on the Lambert-93 grid (EPSG:2154); the overseas territories are not included. The correction for MERRA-2 grid cells uses the constant fitted for the Korean maps.</li>
       <li data-for-region="jp" hidden>Japan: the main islands and the islands around them, from Hokkaido to the Yaeyama Islands in the south-west, were processed as one region on an Albers equal-area grid made for Japan (centred at 36°N, 137°E). That grid has no EPSG code; each file carries its definition. The Ogasawara and Daito islands are not included. The correction for MERRA-2 grid cells uses the constant fitted for the Korean maps.</li>
       <li data-for-region="cn" hidden>China: the 31 provinces, autonomous regions and municipalities of the mainland, Hainan among them, and Hong Kong and Macao, kept as one file per province on one Albers equal-area grid made for China (centred on 105°E, standard parallels 25°N and 47°N); a month of China is the mosaic of its 33 files. That grid has no EPSG code; each file carries its definition. Taiwan is not included. The correction for MERRA-2 grid cells uses the constant fitted for the Korean maps.</li>
+      <template data-extra="record"></template>
       <li data-for-region="carmel" hidden>Carmel River area: made on request in November 2026 for a box around the Carmel River watershed on the central coast of California (121.92–121.33°W, 36.17–37.55°N, land only; the box reaches north beyond the watershed), October 2024 to September 2025, on the UTM zone 10N grid (EPSG:32610).</li>
     </ul>
 
@@ -295,9 +296,10 @@
       <li id="abPreview" hidden></li>
       <li id="abBg" hidden></li>
       <li><b>Training period.</b> The model was trained on 2016–2024. Months before 2016 and after 2024 are extrapolations in time and are marked as such on this site and in each file.</li>
-      <li><b>Gaps.</b> Empty pixels are common in 2013–2015, when only Landsat was available. <span data-for-region="kp">Since then they come mostly with the summer monsoon on the Korean Peninsula. </span><span data-for-region="fr" hidden>In France they come mostly in late autumn and winter. </span><span data-for-region="jp" hidden>In Japan they come most in the rainy season of early summer, everywhere, and in winter on the Sea of Japan side. </span><span data-for-region="cn" hidden>In China they come most in the south and south-west: in the rainy season of early summer, all through the year in Guizhou and Chongqing, with the summer monsoon in Yunnan (about half the land seen from June to September), and in winter on the Tibetan Plateau. The north and north-east are seen in nearly every month. </span><span data-for-region="carmel" hidden>In the Carmel River area nearly every land pixel has a value in every month: where a month's main satellite scenes had no clear view of a pixel, it was filled from that month's other clear scenes (about 2% of the land in July 2025, under 0.5% in the other months). </span>A regional mean covers only the pixels that were observed, so read it together with the share of land observed.</li>
+      <li><b>Gaps.</b> Empty pixels are common in 2013–2015, when only Landsat was available. <span data-for-region="kp">Since then they come mostly with the summer monsoon on the Korean Peninsula. </span><span data-for-region="fr" hidden>In France they come mostly in late autumn and winter. </span><span data-for-region="jp" hidden>In Japan they come most in the rainy season of early summer, everywhere, and in winter on the Sea of Japan side. </span><span data-for-region="cn" hidden>In China they come most in the south and south-west: in the rainy season of early summer, all through the year in Guizhou and Chongqing, with the summer monsoon in Yunnan (about half the land seen from June to September), and in winter on the Tibetan Plateau. The north and north-east are seen in nearly every month. </span><template data-extra="gaps"></template><span data-for-region="carmel" hidden>In the Carmel River area nearly every land pixel has a value in every month: where a month's main satellite scenes had no clear view of a pixel, it was filled from that month's other clear scenes (about 2% of the land in July 2025, under 0.5% in the other months). </span>A regional mean covers only the pixels that were observed, so read it together with the share of land observed.</li>
       <li><b>30 m is the grid, not the accuracy.</b> Accuracy at single pixels and single fields has not been verified, and many Korean fields are smaller than a pixel.</li>
       <li data-for-region="kp"><b>North Korea.</b> There are no flux towers to check the estimates against.</li>
+      <template data-extra="caution"></template>
       <li data-for-region="carmel" hidden><b>Carmel River area.</b> One year of maps, made on request. The estimates have not been checked against measurements there, and its annual layer is that year's total, not a long-term mean.</li>
       <li><b>Model spread is not total uncertainty.</b> Band 2 shows only how much the nine models disagree.</li>
     </ul>
@@ -427,6 +429,6 @@
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <script src="js/config.js?v=20261115n"></script>
-<script src="js/app.js?v=20261220a"></script>
+<script src="js/app.js?v=20261221a"></script>
 </body>
 </html>

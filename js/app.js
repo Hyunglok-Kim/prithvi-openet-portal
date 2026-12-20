@@ -1932,9 +1932,35 @@ function applyBackgroundWording() {
   li.hidden = false;
   $("#abCredits").append(` Background layer: ${BG.long || BG.name}${BG.doi ? ` (doi:${BG.doi})` : ""}.`);
 }
+/* The lab's copy may hold a region that the public site does not show (since 2026-12-20, at the lab head's word: a
+   region kept inside the lab). What the page says of such a region, its towns, its code-example place and a coverage
+   picture that has it come from lab-extra.json in the copy's data folder, read only on the lab's copy (nas=), so
+   that none of it is in this public repository; the slots for its sentences are the empty <template data-extra>s
+   of index.html. A copy without that file is the public site's page. */
+async function loadLabExtra() {
+  if (!CFG.nasPath) return;
+  let x;
+  try {
+    const r = await fetch(`${DATA}lab-extra.json`, { cache: "no-cache" });
+    if (!r.ok) return;
+    x = await r.json();
+  } catch (e) { return; }
+  for (const [id, r] of Object.entries(x.regions || {})) {
+    if (r.towns) CITIES[id] = r.towns;
+    if (r.example) EXAMPLES[id] = r.example;
+    for (const [slot, html] of Object.entries(r.about || {})) {
+      const t = document.querySelector(`template[data-extra="${slot}"]`);
+      if (!t) continue;
+      const e = document.createElement(slot === "gaps" ? "span" : "li");
+      e.dataset.forRegion = id; e.hidden = true; e.innerHTML = html;
+      t.before(e);
+    }
+  }
+  if (x.coverage_svg) $("#covMap").src = URL.createObjectURL(new Blob([x.coverage_svg], { type: "image/svg+xml" }));
+}
 async function main() {
   try {
-    await loadCatalog();
+    await Promise.all([loadCatalog(), loadLabExtra()]);
   } catch (e) {
     $("#bootMsg").textContent = e.message; document.querySelector(".boot-mark").style.display = "none";
     return;
