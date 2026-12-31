@@ -705,6 +705,7 @@ function initMap() {
   });
   if (start.padding.left) map.setPadding(start.padding);          // the globe beside the coverage card, from the first frame
   map.touchZoomRotate.disableRotation();
+  wheelAfterMove();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
   window.__portal = { map, state, getDN, regionDN, dnCache, exact: () => exactDecode, zoom: CAT.zoom,          // handle for tests and debugging
@@ -740,6 +741,18 @@ function initMap() {
   map.on("mousemove", onHover);
   map.on("mouseout", () => { $("#roVal").textContent = ""; });
   map.on("click", onClick);
+}
+/* Visitors come from a click on the lab site's card and scroll on: the map comes up under a pointer that has not moved, and would take the
+   wheel, zoom out and leave the globe small, over the wrong side of the Earth. So the wheel belongs to the page until the pointer has been
+   moved on the map (by the screen's measure: a page that scrolls under a still pointer sends mouse moves too), pressed on it, or pinched. */
+function wheelAfterMove() {
+  const box = map.getCanvasContainer(), on = () => { map.scrollZoom.enable(); box.removeEventListener("mousemove", moved); };
+  let from = null;
+  const moved = (e) => { from = from || [e.screenX, e.screenY]; if (Math.hypot(e.screenX - from[0], e.screenY - from[1]) > 12) on(); };
+  map.scrollZoom.disable();
+  box.addEventListener("mousemove", moved);
+  box.addEventListener("mousedown", on, { once: true });
+  box.addEventListener("wheel", (e) => { if (e.ctrlKey) on(); }, { capture: true, passive: true });      // a pinch on a trackpad arrives as a wheel with ctrl
 }
 let fitWhenShown = null, openedHidden = false;
 let flyingTo = null, introRunning = false;      // while the map is on its way to a region, or in its opening turn, the cards do not follow what it passes over

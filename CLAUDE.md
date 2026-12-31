@@ -52,6 +52,7 @@ pipeline/           tile and catalog builders (Python + GDAL), run where the Geo
                     Peninsula's; preview_fine_areas_fr.geojson has France's)
 worker/             request-form backend (Cloudflare Worker): src/index.js, wrangler.toml, test.mjs
 tests/smoke.py      headless-browser test (Playwright); tile_ref.json holds tile checksums to compare against
+                    (card_click.py and scroll_after_click.py: the way in from the lab site's card)
 dev_server.py       local preview with HTTP Range support
 ```
 
@@ -365,7 +366,15 @@ facing the region that has our maps, with the mark on it.
   of each other and of the other mark, so a mark within `MARK_SHARE` (15°) of an earlier region's has
   none of its own and the earlier one's "Available now" stands for both.
 - **Off switches.** Reduced motion, `intro=0` and `view=region` (or `view=<region id>`) open at
-  rest. The visitor's first drag or scroll takes over from the turn.
+  rest. The visitor's first drag or button takes over from the turn, and so does the wheel once the
+  pointer has been moved on the map (next point).
+- **The wheel belongs to the page until the pointer has been moved on the map** (`wheelAfterMove`, since
+  2026-12-31). Visitors come from a click on the card and scroll on with the pointer where the click was; the
+  map comes up under it and, until then, took the next stroke of the scroll: it zoomed out, the turn ended
+  and the globe was left small over the wrong side of the Earth. That showed when a sixth card on the hub moved
+  ours from the right column to the left one in laptop windows (two columns, 1181 to 1699 px wide), over the globe's place.
+  The map takes the wheel after 12 px of real movement on it (screen coordinates: a page scrolling under a still
+  pointer sends mouse moves too), a press, or a pinch. `tests/scroll_after_click.py` checks it on the live hub.
 - `minZoom` is 0.5, as on HDCA (a phone's globe view is below zoom 1); during the turn it is 0,
   because the turn starts further out than a visitor may go.
 - **On a phone-width map** (container query, 560 px): the readout sits under the controls, because
@@ -676,6 +685,7 @@ python tests/smoke.py --base "http://127.0.0.1:8791/?data=/data/" --shots /tmp/s
 python tests/smoke.py --browser webkit --base "http://127.0.0.1:8791/?data=/data/" --shots /tmp/shots-safari --ref tests/tile_ref.json
 python tests/smoke.py --base https://hyunglok-kim.github.io/prithvi-openet-portal/ --shots /tmp/shots-public --ref tests/tile_ref.json
 python tests/card_click.py                          # the lab site: click the dataset card, watch the opening in four windows
+python tests/scroll_after_click.py 1366x768,1470x840 public    # the same click, then scrolling on with the pointer left there
 node --test worker/test.mjs
 ```
 
