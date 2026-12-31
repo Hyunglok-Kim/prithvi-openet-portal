@@ -804,6 +804,14 @@ sees the mark, then the globe sweeping in. The frame is hidden with `opacity`, w
 view check does not see: if a slow resource ever held the frame's `load` back for long, the turn
 would begin unseen.
 
+**Since 2026-12-31 (08:05:50 UTC) the page asks for a portal before it opens it** (`openPortal()` in the embed, for every
+tab). GitHub now and then answers with an error page of its own ("The Unicorns have taken over"); the frame took it for
+the portal and kept it until a reload, which the lab head met on the Hampyeong tab on 2026-12-30. The page now sends a HEAD
+request to the portal's address first and sets the frame only after a good answer; otherwise it asks again after 2, 4,
+6 … 15 s, and from the second failure the waiting mark says that GitHub is not answering and offers a link. If nothing
+answers at all it opens the frame after three tries, or after 15 s of silence. Asking takes under 0.1 s. The check is
+`embed/tools/check_outage.py` in the HDCA portal's repository.
+
 That embed is one block shared by every dataset on the page (the hub cards, the panels of the
 other portals, the routing script), and other people edit it for their own panels. A copy of its
 text is kept in the HDCA portal's repository (`embed/hydroai-data-page.html`). **Start every edit
@@ -815,15 +823,17 @@ ET panel back. After an edit, check every card on the live page, not only your o
 **The hub card (since 2026-11-17).** On that page's hub each dataset card opens with a short
 silent loop and lists key facts and what the portal offers. Ours says "30 m, monthly",
 "April 2013 – August 2026, 161 monthly maps per region (the Carmel River area: October 2024 –
-September 2025)", "Korean Peninsula, France, Japan and the Carmel River area now; any other land area
-on request" and "Paper under review. Until it is accepted the maps are shown down to about 120 m, and
-at 30 m in 19 sample areas and the whole Carmel River area". **Those words repeat this portal's own
+September 2025)", "Korean Peninsula, France, Japan, China and the Carmel River area now; any other land
+area on request" and "Paper under review at Remote Sensing of Environment. Until it is accepted the maps
+are shown down to about 120 m (China about 500 m), and at 30 m in 34 sample areas and the whole Carmel
+River area". **Those words repeat this portal's own
 numbers: when the record, the regions, the sample areas or the paper's status change, change the
 card too** (France was added to it on 2026-11-21, the day its maps went up, and the count of
 sample areas went from eight to 19 the same day; the Carmel River area on 2026-11-27, and its 30 m
 on 2026-11-28, published 02:58:24 UTC, the embed then 34,421 characters; Japan and the 161st month
 on 2026-12-01, published 12:51:20 UTC, the embed then 34,435 characters; the loop with Japan on
-2026-12-02, published 03:04:04 UTC, the embed then 34,498 characters). Until 2026-12-01 the card said "160 monthly maps" on purpose: the record
+2026-12-02, published 03:04:04 UTC, the embed then 34,498 characters; China, the 34 sample areas and the journal on
+2026-12-31, published 08:05:50 UTC, the embed then 39,490 characters, with the radiometer's card and the asking above). Until 2026-12-01 the card said "160 monthly maps" on purpose: the record
 then had no map for September 2025.
 
 Its loop (`et-v4`, since 2026-12-02 03:04:04 UTC; the lab head: "카드 영상에 일본 넣어") opens on the
